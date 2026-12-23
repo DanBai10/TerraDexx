@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Gallery check — TerraDex</title>
+  <style>
+    body { margin: 8px; background: #10223b; color: #eef4ff; font: 600 12px system-ui, sans-serif; }
+    h2 { margin: 10px 0 4px; font-size: 15px; }
+    .row { display: flex; flex-wrap: wrap; gap: 6px; }
+    figure { margin: 0; width: 150px; }
+    .film { width: 100%; display: flex; gap: 3px; align-items: center; }
+    .film video { width: 150px; height: 88px; background: #000; }
+    img { width: 150px; height: 130px; object-fit: contain; background: #000; display: block; }
+    .main img { outline: 2px solid #f7a93b; outline-offset: -2px; }
+    .bad { color: #ff8a80; }
+  </style>
+</head>
+<body>
+  <!-- Dev page: every photo with its caption, uncropped; the first one (orange) is the reveal photo. ?ids=lion,zebra limits it, ?videos=1 shows five moments of each video instead. -->
+  <div id="out">Loading…</div>
+  <script type="module">
+    import { MEDIA } from '../js/media.js';
+    import { commonsFiles, mainPhoto } from '../js/wiki.js';
+    import { LAND } from '../js/animals.js';
+    import { WATER } from '../js/water.js';
+    import { SKY } from '../js/sky.js';
+    const all = [...LAND, ...WATER, ...SKY];
+    const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+    const q = new URLSearchParams(location.search), ids = q.get('ids')?.split(',') || Object.keys(MEDIA), out = document.getElementById('out');
+    out.innerHTML = '';
+    for (const id of ids) {
+      const files = await commonsFiles(MEDIA[id].map(m => m[0])), main = q.has('videos') ? null : await mainPhoto(all.find(a => a.id === id)), box = document.createElement('div');
+      box.innerHTML = `<h2>${id}</h2><div class="row">${main ? `<figure class="main"><img src="${esc(main.src)}" alt="">Reveal photo<br><small>${esc(main.credit)}</small></figure>` : ''}${MEDIA[id].map(([name, text]) => {
+        const f = files[name];
+        if (!f) return `<figure class="bad">Missing: ${esc(name)}</figure>`;
+        if (q.has('videos')) return f.video ? `<div class="film">${[0.03, 0.25, 0.5, 0.75, 0.95].map(k => `<video muted preload="metadata" src="${esc((f.sources.filter(s => s.type.startsWith('video/webm')).at(-2) || f.sources[0]).src)}#t=${(f.seconds * k).toFixed(1)}"></video>`).join('')}<span>${esc(text)}<br>${Math.round(f.seconds)}s ${esc(f.licence)}</span></div>` : '';
+        return `<figure><img src="${esc(f.thumb)}" alt="">${f.video ? '▶ ' : ''}${esc(text)}<br><small>${esc(f.artist)}, ${esc(f.licence)}</small></figure>`;
+      }).join('')}</div>`;
+      out.append(box);
+    }
+    document.body.dataset.ready = 1;
+  </script>
+</body>
+</html>

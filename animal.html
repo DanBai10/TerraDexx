@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Animal — TerraDex</title>
+  <meta name="description" content="See the animal in 3D, rub away the pixels to reveal a real photo, read the facts and win a quiz star.">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:ital,wght@0,400;0,700;0,800;1,400&display=swap" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/TwemojiCountryFlags.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/earth.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="./" aria-label="TerraDex home"><img src="assets/logo.svg" alt="TerraDex" width="78" height="60"></a>
+    <span class="grow"></span>
+    <a class="chip dex-link" href="dex.html">My Dex <span class="found" id="found" title="Animals found and quiz stars"></span></a>
+  </header>
+  <main class="animal">
+    <div class="viewer" id="viewer">
+      <p class="note">Drag to spin</p>
+      <p class="note credit3d" id="credit3d" hidden>3D model: Quaternius (CC0)</p>
+      <div class="vbar" id="vbar">
+        <button class="chip" data-v="walk" aria-pressed="false">▶ Walk</button>
+        <button class="chip" data-v="side">Side</button>
+        <button class="chip" data-v="front">Front</button>
+        <button class="chip" data-v="top">Top</button>
+        <button class="chip" data-v="back">Back</button>
+        <button class="chip" data-v="out" aria-label="Zoom out">−</button>
+        <button class="chip" data-v="in" aria-label="Zoom in">+</button>
+      </div>
+    </div>
+    <div class="side">
+      <p class="kind" id="kind"></p>
+      <h1 id="name"></h1>
+      <p class="sci" id="sci"></p>
+      <p id="tagline"></p>
+      <div class="iucn" id="iucn" role="img"></div>
+      <section class="card">
+        <h2>Reveal the real animal</h2>
+        <div class="stage" id="stage">
+          <p class="photo-error" id="photoError" hidden>Couldn't load the photo.</p>
+          <img class="photo" alt="">
+          <canvas class="cover" aria-label="Pixel art cover. Drag to rub it away and reveal the photo."></canvas>
+          <canvas class="fx" aria-hidden="true"></canvas>
+          <div class="stage-hint">☝ Rub the pixels away!</div>
+        </div>
+        <div class="stage-bar"><div class="meter" aria-hidden="true"><span id="meter"></span></div><button class="btn" id="reveal">Reveal now</button></div>
+        <p class="credit" id="credit"></p>
+      </section>
+      <section class="card gallery" id="gallery" hidden>
+        <h2>More photos and videos</h2>
+        <p class="g-note" aria-live="polite"></p>
+        <div class="shots"></div>
+        <dialog class="viewbox" aria-label="Photo and video viewer">
+          <button class="x" aria-label="Close" data-close>✕</button>
+          <div class="v-frame"></div>
+          <div class="v-bar"><button class="arrow v-prev" aria-label="Previous">‹</button><div><p class="v-text"></p><p class="credit v-credit"></p></div><span class="v-count"></span><button class="arrow v-next" aria-label="Next">›</button></div>
+        </dialog>
+      </section>
+      <section class="card">
+        <h2>Quick stats</h2>
+        <div class="stats" id="stats"></div>
+        <div id="sizeBox"><canvas class="size-cv" id="sizeCv" aria-hidden="true"></canvas><p class="credit" id="sizeCap"></p></div>
+      </section>
+      <section class="card">
+        <h2>About</h2>
+        <p id="aboutText"></p>
+        <h3>What it eats</h3><p id="eats"></p>
+        <h3>Where it lives</h3><p id="lives"></p>
+        <details class="in-countries" id="inCountries" hidden><summary></summary><div class="goto" id="countryList"></div></details>
+      </section>
+      <section class="card"><h2>Fun facts</h2><ol class="facts" id="facts"></ol></section>
+      <section class="card quiz" id="quiz"><h2>Quick quiz</h2><div class="quiz-body"></div></section>
+      <section class="card" id="wikiCard" hidden><h2>From Wikipedia</h2><p class="wiki" id="wiki"></p></section>
+      <section class="card nearby" id="nearby" hidden><h2>Lives nearby</h2><div class="cards" id="nearCards"></div></section>
+    </div>
+  </main>
+  <nav class="bar" aria-label="Move around">
+    <a class="chip" id="prev"></a>
+    <a class="btn to-earth" id="back" href="./">🌍 Back to Earth</a>
+    <a class="chip" id="next"></a>
+  </nav>
+  <script type="module" src="js/animal-page.js"></script>
+</body>
+</html>

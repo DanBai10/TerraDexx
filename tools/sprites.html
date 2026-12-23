@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Sprite sheet — TerraDex</title>
+<style>body{background:#e9dcc3;font:14px sans-serif;margin:16px}canvas{image-rendering:pixelated;background:#cfe7ef;margin:4px;border:2px solid #2b2118}.row{display:flex;align-items:end;flex-wrap:wrap}</style></head>
+<body><h3>Sprite sheet (dev tool): idle + 8 walk frames</h3><div id="out"></div>
+<script type="module">
+import { LAND, frame } from '../js/animals.js';
+const out = document.getElementById('out');
+for (const a of LAND) {
+  const row = document.createElement('div'); row.className = 'row';
+  row.append(a.name + ' ');
+  const frames = [frame(a,{}), frame(a,{blink:true}), ...Array.from({length:8},(_,i)=>frame(a,{moving:true,i}))];
+  for (const f of frames) { const c = document.createElement('canvas'); c.width=f.width; c.height=f.height; c.style.width=f.width*4+'px'; c.getContext('2d').drawImage(f,0,0); row.append(c); }
+  out.append(row);
+}
+</script></body></html>

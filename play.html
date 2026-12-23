@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hide and seek — TerraDex</title>
+  <meta name="description" content="A real animal hides behind the bushes. Peek behind as few as you can and guess who it is.">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:ital,wght@0,400;0,700;0,800;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/earth.css">
+  <link rel="stylesheet" href="css/play.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
+</head>
+<body class="play">
+  <header class="top">
+    <a class="logo" href="./" aria-label="TerraDex home"><img src="assets/logo.svg" alt="TerraDex" width="78" height="60"></a>
+    <span class="grow"></span>
+    <a class="chip dex-link" href="dex.html">My Dex <span class="found" id="found" title="Animals found"></span></a>
+  </header>
+
+  <main class="intro" id="intro">
+    <div class="hedge" id="hedge" aria-hidden="true"></div>
+    <h1 id="introTitle" tabindex="-1">Hide and seek</h1>
+    <p>An animal hides behind the bushes. Peek behind as few as you can, then guess who it is.</p>
+    <div class="levels" id="levels" role="group" aria-label="Choose a level"></div>
+  </main>
+
+  <main class="game" id="game" hidden>
+    <section class="woods-box" id="board" aria-label="The hiding place"></section>
+    <section class="ask-box">
+      <p class="round"><span id="round"></span><span id="score"></span></p>
+      <h1 id="ask" tabindex="-1"></h1>
+      <div class="pts" id="pts"><b id="left"></b><div class="meter" aria-hidden="true"><span id="bar"></span></div></div>
+      <p class="how" id="how"></p>
+      <div class="hints" id="hints" role="group" aria-label="Hints"></div>
+      <div class="names" id="names" role="group" aria-label="Your answer"></div>
+      <p class="say" id="say" aria-live="polite"></p>
+      <div class="result" id="result" hidden></div>
+    </section>
+  </main>
+
+  <main class="end" id="end" hidden></main>
+  <nav class="bar bar-one" aria-label="Move around"><a class="btn to-earth" href="./">🌍 Back to Earth</a></nav>
+  <script type="module" src="js/play.js"></script>
+</body>
+</html>

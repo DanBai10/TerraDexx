@@ -1,0 +1,64 @@
+/* My Dex, the collection page. Shares the top bar, buttons and colours with earth.css. */
+.dex { max-width: 1200px; margin: 0 auto; padding: 22px clamp(12px, 3vw, 32px) 110px; }
+.dex-head { display: flex; align-items: end; justify-content: space-between; gap: 14px 32px; flex-wrap: wrap; }
+.dex-head h1 { font-family: var(--px); font-size: clamp(17px, 2.4vw, 25px); line-height: 1.5; margin: 0; color: var(--sun); }
+.dex-head p { margin: 4px 0 0; color: var(--soft); }
+.dex-count { flex: 0 1 300px; min-width: 200px; }
+.dex-count b { display: block; margin-bottom: 5px; }
+.dex-count .meter { flex: none; }
+.dex-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 16px 0 18px; }
+.dex-tools .habs { margin: 0; }
+.dex-tools select { background: var(--panel); border: 2px solid var(--line); border-radius: 8px; padding: 6px 8px; font-size: 14px; font-weight: 700; max-width: 100%; }
+.dex .pic { position: relative; display: grid; place-items: center; overflow: hidden; }
+.dex .pic img { position: relative; width: 100%; height: 100%; object-fit: contain; min-width: 0; min-height: 0; }
+.dex .pic canvas { position: absolute; inset: 13%; width: 74%; height: 74%; object-fit: contain; image-rendering: pixelated; }
+.dex .dark img { filter: brightness(0); }
+.dex .has-photo::before { content: ''; position: absolute; inset: -12px; background: var(--photo) center / cover; filter: blur(10px) brightness(0.6); }
+.dex .star { color: #ffd76a; font-weight: 800; }
+.dex .new { background: var(--coral); color: #1d0a07; font-size: 11px; font-weight: 800; border-radius: 5px; padding: 0 6px; }
+.dex .none { border: 2px dashed var(--line); border-radius: 12px; padding: 24px; text-align: center; color: var(--soft); }
+.fills-in > * { animation: fill-in 1.4s ease-out both; }
+@keyframes fill-in { 0%, 25% { filter: brightness(0); transform: scale(0.9); } 60% { filter: brightness(1.8); transform: scale(1.06); } 100% { filter: none; transform: none; } }
+.bar-one { display: flex; justify-content: center; }
+
+/* the gadget: a screen with one animal, and the numbered list */
+.gadget { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); background: linear-gradient(#6fb56e, #4f9a5a); border-radius: 26px; padding: 18px; gap: 18px; box-shadow: inset 0 -7px 0 #33703f, inset 0 3px 0 #a5dba0, 0 14px 40px #0008; }
+.lights { display: flex; gap: 9px; margin: 0 4px 12px; }
+.lights i { width: 13px; height: 13px; border-radius: 50%; background: var(--sun); box-shadow: inset 0 -2px 0 #0004; }
+.lights i:first-child { width: 28px; height: 28px; margin: -7px 4px -8px 0; background: radial-gradient(circle at 35% 30%, #d9f4ff, var(--ocean) 55%); border: 3px solid #eef5ff; }
+.lights i:last-child { background: var(--coral); }
+.screen, .rows { background: #0d1c30; border: 5px solid #17324a; border-radius: 16px; }
+.screen { padding: 16px; }
+.screen h2 { font-family: var(--px); font-size: clamp(13px, 1.7vw, 18px); line-height: 1.5; margin: 2px 0 0; color: var(--sun); }
+.screen p { margin: 2px 0; color: var(--soft); }
+.screen .sci { font-style: italic; color: var(--muted); }
+.screen .no { font-weight: 800; margin-top: 12px; }
+.screen .btn { margin-top: 14px; }
+.g-pics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.g-pics .pic { height: clamp(170px, 24vw, 250px); border-radius: 10px; background: radial-gradient(circle at 50% 60%, #bfe3f5, #6fb0d6 80%); }
+.g-pics .shot { background: #050d18; }
+.screen dl { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 10px 0 0; }
+.screen dl div { background: var(--panel); border-radius: 8px; padding: 6px 10px; }
+.screen dt { font-size: 12px; color: var(--muted); }
+.screen dd { margin: 0; font-weight: 700; font-size: 14px; }
+.g-right { position: relative; min-height: 420px; }
+.rows { scrollbar-color: #4a6485 #0d1c30; position: absolute; inset: 0; overflow: auto; padding: 8px; display: grid; gap: 4px; align-content: start; }
+.gadget { scroll-margin-top: calc(var(--top) + 10px); }
+.rows button { display: flex; align-items: center; gap: 10px; text-align: left; border: 2px solid transparent; background: none; border-radius: 9px; padding: 5px 8px; }
+.rows button:hover { background: var(--panel); }
+.rows button[aria-pressed=true] { background: var(--sun); color: var(--ink); }
+.rows button[aria-pressed=true] .star { color: var(--ink); }
+.rows .no { font-family: var(--px); font-size: 9px; opacity: 0.8; }
+.rows .mini { width: 46px; height: 34px; display: grid; place-items: center; }
+.rows .mini canvas { max-width: 100%; max-height: 34px; image-rendering: pixelated; }
+.rows b { flex: 1; }
+.rows .is-missing b { opacity: 0.75; }
+
+@media (max-width: 720px) {
+  .gadget { grid-template-columns: 1fr; padding: 14px; border-radius: 20px; }
+  .g-right { min-height: 0; }
+  .rows { position: relative; max-height: 420px; }
+  .g-pics { grid-template-columns: 1fr 1fr; }
+  .g-pics .pic { height: 150px; }
+  .g-pics .pic:only-child { grid-column: 1 / -1; }
+}

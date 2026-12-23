@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Choose a style — TerraDex</title>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, system-ui, sans-serif; background: #f2f0ec; color: #1d1d1f; }
+    header { padding: 28px clamp(16px, 4vw, 48px) 8px; display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: end; justify-content: space-between; }
+    h1 { margin: 0 0 6px; font-size: 28px; }
+    header p { margin: 0; color: #555; max-width: 640px; }
+    .view { display: inline-flex; border: 1px solid #ccc; border-radius: 999px; overflow: hidden; background: #fff; }
+    .view button { border: 0; background: none; padding: 9px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+    .view button.on { background: #1d1d1f; color: #fff; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 28px; padding: 24px clamp(16px, 4vw, 48px) 60px; }
+    .opt { background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 6px 24px rgba(0,0,0,.08); display: flex; flex-direction: column; }
+    .frame { position: relative; aspect-ratio: 1280 / 860; overflow: hidden; background: #ddd; }
+    .frame iframe { position: absolute; top: 0; left: 0; width: 1280px; height: 860px; border: 0; transform-origin: 0 0; pointer-events: none; }
+    .info { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .info h2 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 10px; }
+    .num { font-size: 12px; background: #1d1d1f; color: #fff; border-radius: 999px; width: 24px; height: 24px; display: inline-grid; place-items: center; }
+    .info p { margin: 0; color: #555; font-size: 14px; }
+    .fonts { font-size: 12px; color: #888; }
+    .swatches { display: flex; gap: 6px; margin: 4px 0; }
+    .swatches i { width: 22px; height: 22px; border-radius: 6px; border: 1px solid rgba(0,0,0,.15); }
+    .actions { display: flex; gap: 10px; margin-top: auto; padding-top: 10px; }
+    .actions a { flex: 1; text-align: center; text-decoration: none; padding: 10px; border-radius: 10px; font-weight: 700; font-size: 14px; }
+    .open { background: #1d1d1f; color: #fff; }
+    .current { outline: 3px solid #e8772e; }
+    @media (max-width: 480px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Pick a style for TerraDex</h1>
+      <p>Same website, 7 looks. The previews are live. Open one to try it properly.</p>
+    </div>
+    <div class="view" role="group" aria-label="Preview page">
+      <button class="on" data-q="">Home page</button>
+      <button data-q="&open=lion">Animal page</button>
+    </div>
+  </header>
+  <main class="grid" id="grid"></main>
+  <script>
+    const STYLES = [
+      { id: 'savanna', name: 'Savanna Retro', mood: 'Warm paper, chunky pixel borders and hard shadows. Cosy 16-bit game feel.', fonts: 'Press Start 2P + Nunito', sw: ['#fbf3e4', '#1f3b2d', '#f2a541', '#e8772e', '#2b2118'] },
+      { id: 'arcade', name: 'Arcade Night', mood: 'Dark neon with glowing outlines and CRT scanlines. The savanna starts at night.', fonts: 'Press Start 2P + Nunito', sw: ['#0e0b22', '#17123a', '#2de2e6', '#ff3d9a', '#ffd23f'] },
+      { id: 'gameboy', name: 'Pocket Console', mood: 'Four shades of handheld-console green. The real photo is the only full colour on the page.', fonts: 'Press Start 2P + Pixelify Sans', sw: ['#9bbc0f', '#8bac0f', '#306230', '#0f380f'] },
+      { id: 'storybook', name: 'Storybook', mood: 'Soft pastels, round corners and gentle shadows. Friendly for young kids.', fonts: 'Fredoka + Nunito', sw: ['#fff8f0', '#ffc95c', '#ff7a6b', '#5b9f6e', '#3d3553'] },
+      { id: 'museum', name: 'Nature Museum', mood: 'Calm editorial look with an elegant serif, thin rules and no shadows. Feels like a real field guide.', fonts: 'Fraunces + Inter', sw: ['#f3eee4', '#fbf8f2', '#c8a046', '#9a4a2a', '#1c2520'] },
+      { id: 'comic', name: 'Comic Pop', mood: 'Loud yellow, halftone dots, thick outlines and tilted cards. Very playful.', fonts: 'Bangers + Nunito', sw: ['#ffe45c', '#ff3b30', '#1e6bff', '#ffffff', '#111111'] },
+      { id: 'glass', name: 'Jungle Glass', mood: 'Modern frosted glass over a deep jungle gradient. The savanna starts at sunset.', fonts: 'Space Grotesk + Inter', sw: ['#0b2a22', '#1f6b52', '#7cf2b0', '#ffd166', '#effff6'] },
+    ];
+    const grid = document.getElementById('grid');
+    let current = null;
+    try { current = localStorage.getItem('terradex:style'); } catch (e) {}
+    function render(extra) {
+      grid.innerHTML = '';
+      STYLES.forEach((s, i) => {
+        const url = `savanna.html?style=${s.id}${extra}`;
+        const card = document.createElement('article');
+        card.className = 'opt' + (s.id === (current || 'savanna') ? ' current' : '');
+        card.innerHTML = `
+          <div class="frame"><iframe src="${url}" title="${s.name} preview" loading="lazy" tabindex="-1" scrolling="no"></iframe></div>
+          <div class="info">
+            <h2><span class="num">${i + 1}</span>${s.name}</h2>
+            <div class="swatches">${s.sw.map(c => `<i style="background:${c}"></i>`).join('')}</div>
+            <p>${s.mood}</p>
+            <span class="fonts">Fonts: ${s.fonts}</span>
+            <div class="actions"><a class="open" href="${url}" target="_blank" rel="noopener">Open full page</a></div>
+          </div>`;
+        grid.append(card);
+      });
+      fit();
+    }
+    function fit() {
+      document.querySelectorAll('.frame').forEach(f => {
+        f.querySelector('iframe').style.transform = `scale(${f.clientWidth / 1280})`;
+      });
+    }
+    addEventListener('resize', fit);
+    document.querySelectorAll('.view button').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('.view button').forEach(o => o.classList.toggle('on', o === b));
+      render(b.dataset.q);
+    }));
+    render('');
+  </script>
+</body>
+</html>
