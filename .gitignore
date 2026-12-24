@@ -4,7 +4,10 @@ Thumbs.db
 .idea/
 *.log
 __pycache__/
+.claude/settings.local.json
+node_modules/
+dist/
 
 # Private notes
 CLAUDE.md
-.claude/
+.claude/settings*

@@ -1,4 +1,4 @@
-// TerraDex — tiny pixel-art rasteriser.
+// TerraDexx — tiny pixel-art rasteriser.
 // Animals are drawn from simple shapes (ellipses, capsules, polygons) onto a
 // low-resolution grid with no anti-aliasing, then get an automatic outline.
 // The result is upscaled with nearest-neighbour so it stays crisp.

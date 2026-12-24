@@ -65,6 +65,7 @@ export function createGuide(place) {
       light(target);
       $('.g-box', root).innerHTML = chatBox(i, { name, button: !!act });
       if (fresh) { root.classList.remove('pop'); void root.offsetWidth; root.classList.add('pop'); } // a new tip bounces in
+      if (id === 'done' && !calm) hello.mood('happy', 5000);
       if (i === STEPS.length - 1) save('done'); // leaving the page now ends the guide
     },
   };

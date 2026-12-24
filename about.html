@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About — TerraDexx</title>
+  <meta name="description" content="What TerraDexx is and how to explore it.">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/earth.css">
+  <link rel="stylesheet" href="css/note.css">
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="./" aria-label="TerraDexx home"><img src="assets/logo.svg" alt="TerraDexx" width="86" height="60"></a>
+  </header>
+  <main class="note">
+    <h1>About TerraDexx</h1>
+    <p>TerraDexx is a free animal encyclopedia that you can play with. Spin the Earth, tap a country, and meet the animals that live there.</p>
+    <div class="parade" id="parade"></div>
+    <ul class="nums">
+      <li><b id="nAnimals">…</b>animals so far</li>
+      <li><b>238</b>countries and territories</li>
+      <li><b>12</b>seas</li>
+      <li><b id="nQuestions">…</b>quiz questions</li>
+    </ul>
+
+    <h2>How to explore</h2>
+    <ul class="steps">
+      <li><span aria-hidden="true">🌍</span><b>Spin and tap.</b> Turn <a href="./">the Earth</a> and tap a country or a sea.</li>
+      <li><span aria-hidden="true">✨</span><b>Rub.</b> Scratch away the pixels to see a real photo.</li>
+      <li><span aria-hidden="true">⭐</span><b>Learn.</b> Read the facts, then win a star in the quiz.</li>
+      <li><span aria-hidden="true">🌿</span><b>Play.</b> Find the hidden animal in <a href="play.html">Hide and seek</a>.</li>
+      <li><span aria-hidden="true">⚖️</span><b>Compare.</b> Put <a href="compare.html">two animals side by side</a>.</li>
+      <li><span aria-hidden="true">📖</span><b>Collect.</b> Fill <a href="dex.html">My Dex</a> with every animal you find.</li>
+      <li><span aria-hidden="true">💬</span><b>Ask.</b> The red panda on the Earth page knows them all.</li>
+    </ul>
+
+    <h2>The big goal</h2>
+    <p>Every animal on Earth, one step at a time. Scientists have named more than a million kinds, so there is a lot left to do! The well-known animals come first.</p>
+    <p>TerraDexx is made with Malaysia in mind and is open to everyone, everywhere.</p>
+
+    <h2>Facts and photos</h2>
+    <p>The facts come from places like museums, zoos and wildlife groups. The photos and videos show real animals, and the name of the person who took each one is next to it.</p>
+    <p>Mistakes can still happen. If you need a fact for school, look it up in a second place too.</p>
+
+    <h2>Free for everyone</h2>
+    <p>No accounts, no ads and no tracking. Read more on the <a href="privacy.html">privacy page</a>.</p>
+  </main>
+  <nav class="bar bar-one" aria-label="Move around"><a class="btn to-earth" href="./">🌍 Back to Earth</a></nav>
+  <script type="module">
+    import { SPECIES } from './js/species.js';
+    import { frame } from './js/animals.js';
+    import { QUIZZES } from './js/quizzes.js';
+    document.getElementById('nAnimals').textContent = SPECIES.length;
+    document.getElementById('nQuestions').textContent = Object.values(QUIZZES).flat().length;
+    // eight different animals on every visit
+    const some = [...SPECIES].sort(() => Math.random() - 0.5).slice(0, 8);
+    document.getElementById('parade').append(...some.map(a => {
+      const link = document.createElement('a'), cv = document.createElement('canvas'), f = frame(a);
+      link.href = `animal.html?id=${a.id}`; link.title = a.name; link.setAttribute('aria-label', a.name);
+      cv.width = f.width; cv.height = f.height; cv.getContext('2d').drawImage(f, 0, 0); // a copy: frames are shared
+      link.append(cv);
+      return link;
+    }));
+  </script>
+</body>
+</html>

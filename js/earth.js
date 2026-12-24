@@ -1,5 +1,5 @@
-// A pixel-art Earth you can spin. The land comes from rough hand-made continent outlines
-// (longitude, latitude), turned once into a 1-degree map; every frame is drawn on a small grid and scaled up.
+// Which continent or ocean is where: rough hand-made outlines (longitude, latitude), turned once into a 1-degree map.
+// The exact countries come from countries.js.
 
 const CONTINENTS = {
   namerica: [
@@ -93,24 +93,9 @@ function inside(poly, x, y) {
 }
 const box = p => [Math.min(...p.map(q => q[0])), Math.max(...p.map(q => q[0])), Math.min(...p.map(q => q[1])), Math.max(...p.map(q => q[1]))];
 
-// Biomes: 0 ocean, 1 grass, 2 forest, 3 desert, 4 ice, 5 tundra
-const DESERTS = [[-17, 35, 15, 32], [35, 60, 14, 32], [55, 75, 37, 47], [90, 115, 40, 47], [120, 142, -31, -20], [15, 25, -28, -20],
-  [-117, -103, 28, 37], [-71, -69, -27, -18], [60, 72, 25, 32]];
-const FORESTS = [[-75, -45, -12, 4], [10, 30, -5, 5], [95, 150, -8, 8], [-130, -60, 48, 60], [30, 140, 52, 64]];
-function biome(lon, lat, cont) {
-  if (cont === 0) return lat < -66 ? 4 : 0;
-  if (lat > 72 || (lon > -60 && lon < -15 && lat > 59)) return 4;
-  const inBox = ([a, b, c, d]) => lon >= a && lon <= b && lat >= c && lat <= d;
-  if (DESERTS.some(inBox)) return 3;
-  if (lat > 64) return 5;
-  if (FORESTS.some(inBox)) return 2;
-  return 1;
-}
-
-// 360 x 180 map, one cell per degree: [continent index, biome]
+// 360 x 180 map, one cell per degree
 const MAP_W = 360, MAP_H = 180;
-const cont = new Uint8Array(MAP_W * MAP_H), bio = new Uint8Array(MAP_W * MAP_H), sea = new Uint8Array(MAP_W * MAP_H);
-const cloud = new Float32Array(MAP_W * MAP_H);
+const cont = new Uint8Array(MAP_W * MAP_H), sea = new Uint8Array(MAP_W * MAP_H);
 (function build() {
   const polys = [];
   for (const [id, list] of Object.entries(CONTINENTS)) for (const p of list) polys.push({ p, b: box(p), id: PLACE_INDEX[id] });
@@ -127,120 +112,10 @@ const cloud = new Float32Array(MAP_W * MAP_H);
       if (id && water.some(q => lon >= q.b[0] && lon <= q.b[1] && lat >= q.b[2] && lat <= q.b[3] && inside(q.p, lon, lat))) id = 0;
       if (lat < -66) id = id || 0;
       cont[r * MAP_W + c] = id;
-      bio[r * MAP_W + c] = biome(lon, lat, id);
       sea[r * MAP_W + c] = id ? 0 : oceanOf(lon, lat);
     }
   }
-  // clouds: two layers of smooth random noise that wrap around the globe
-  let seed = 7;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const layer = (gw, gh) => ({ v: Array.from({ length: gh + 1 }, () => Array.from({ length: gw }, rnd)), gw, gh });
-  const sample = ({ v, gw, gh }, c, r) => {
-    const x = c / MAP_W * gw, y = r / MAP_H * gh, x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
-    const a = v[y0][x0 % gw], b = v[y0][(x0 + 1) % gw], cc = v[Math.min(gh, y0 + 1)][x0 % gw], d = v[Math.min(gh, y0 + 1)][(x0 + 1) % gw];
-    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
-    return (a * (1 - sx) + b * sx) * (1 - sy) + (cc * (1 - sx) + d * sx) * sy;
-  };
-  const L1 = layer(18, 9), L2 = layer(48, 24);
-  for (let r = 0; r < MAP_H; r++) for (let c = 0; c < MAP_W; c++) cloud[r * MAP_W + c] = sample(L1, c, r) * 0.65 + sample(L2, c, r) * 0.35;
 })();
-
-const hexRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-const TONES = [ // dark, mid, light
-  ['#1d5684', '#2a7fb3', '#3fa9d6'],
-  ['#3f7a3d', '#5a9e55', '#7cc07a'],
-  ['#2b5e30', '#3d7a3f', '#55964f'],
-  ['#a87d3f', '#cc9f55', '#e6c47a'],
-  ['#9fbcd0', '#cfe3ee', '#f4fbff'],
-  ['#56704f', '#738f69', '#94ac87'],
-].map(t => t.map(hexRGB));
-const INK = hexRGB('#13263a'), GLOW = hexRGB('#7fd0f0'), SPEC = hexRGB('#bfe9fb'), HILITE = hexRGB('#ffd36b');
-const DULL = hexRGB('#3b4a52'), SEA_HI = hexRGB('#7fe0ff');
-const CLOUD = ['#9fb0c0', '#dfe8ef', '#ffffff'].map(hexRGB);
-const mixc = (a, b, t) => [0, 1, 2].map(i => Math.round(a[i] + (b[i] - a[i]) * t));
-const BAYER = [[0, 0.5], [0.75, 0.25]];
-
-const rad = d => d * Math.PI / 180;
-
-// Draws the globe into `ctx` (a size x size canvas). view: { lon, lat } is the point facing you.
-export function drawEarth(ctx, size, view, { highlight = 0, pulse = 0, mode = 'land', cloudShift = 0, snowLat = null } = {}) {
-  const img = ctx.createImageData(size, size);
-  const d = img.data;
-  const c = size / 2, R = (size / 2 - 3) * (view.zoom || 1);
-  const a = rad(view.lat), ca = Math.cos(a), sa = Math.sin(a);
-  const L = [-0.45, 0.55, 0.7]; const ll = Math.hypot(...L); L[0] /= ll; L[1] /= ll; L[2] /= ll;
-  for (let py = 0; py < size; py++) {
-    for (let px = 0; px < size; px++) {
-      const x = (px + 0.5 - c) / R, yv = (c - py - 0.5) / R;
-      const rr = x * x + yv * yv;
-      const o = (py * size + px) * 4;
-      if (rr > 1) {
-        const dist = Math.sqrt(rr) * R - R;
-        if (dist < 1.2) { d.set([...INK, 255], o); } else if (dist < 2.6) { d.set([...GLOW, 90], o); }
-        continue;
-      }
-      const z = Math.sqrt(1 - rr);
-      const y = yv * ca + z * sa, zz = -yv * sa + z * ca;
-      const lat = Math.asin(Math.max(-1, Math.min(1, y))) * 180 / Math.PI;
-      let lon = Math.atan2(x, zz) * 180 / Math.PI + view.lon;
-      lon = ((lon + 180) % 360 + 360) % 360 - 180;
-      const mr = Math.min(MAP_H - 1, Math.floor(90 - lat)), mc = Math.min(MAP_W - 1, Math.floor(lon + 180));
-      const k = mr * MAP_W + mc;
-      const light = x * L[0] + yv * L[1] + z * L[2];
-      const t = light + BAYER[py & 1][px & 1] * 0.22 - 0.11;
-      let tone = t > 0.62 ? 2 : t > 0.18 ? 1 : 0;
-      let b = bio[k];
-      if (snowLat != null && cont[k] && lat > snowLat + Math.sin(lon * 0.15) * 2) b = 4;
-      let col = TONES[b][tone];
-      if (mode === 'water') {
-        if (cont[k]) col = mixc(TONES[b][Math.max(0, tone - 1)], DULL, 0.6);
-        else if (highlight && sea[k] === highlight) col = mixc(TONES[0][Math.min(2, tone + 1)], SEA_HI, 0.25 + 0.2 * pulse);
-      } else if (highlight && cont[k] === highlight) {
-        col = TONES[b][Math.min(2, tone + 1)].map((v, i) => Math.round(v + (HILITE[i] - v) * (0.25 + 0.15 * pulse)));
-      } else if (highlight && cont[k]) {
-        col = TONES[b][Math.max(0, tone - 1)];
-      }
-      if (b === 0 && light > 0.996 && mode !== 'water') col = SPEC;
-      if (mode === 'sky') {
-        const cc = Math.min(MAP_W - 1, Math.floor(((lon + 180 + cloudShift) % 360 + 360) % 360));
-        if (cloud[mr * MAP_W + cc] > 0.6) col = CLOUD[tone];
-      }
-      d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-}
-
-// Where a lat/lon point lands on screen: { x, y } in 0..1 of the canvas and z (> 0 means the near side).
-export function project(lat, lon, view, size) {
-  const c = size / 2, R = (size / 2 - 3) * (view.zoom || 1);
-  const p = rad(lat), q = rad(lon - view.lon), a = rad(view.lat);
-  const x = Math.cos(p) * Math.sin(q), y = Math.sin(p), z = Math.cos(p) * Math.cos(q);
-  const y2 = y * Math.cos(a) - z * Math.sin(a), z2 = y * Math.sin(a) + z * Math.cos(a);
-  return { x: (c + x * R) / size, y: (c - y2 * R) / size, z: z2 };
-}
-
-// Which place (continent id, or ocean id in water mode) is under a screen point, or null.
-export function placeAt(fx, fy, view, size, mode = 'land') {
-  const p = unproject(fx, fy, view, size);
-  if (!p) return null;
-  const m = mapAt(p.lat, p.lon);
-  return mode === 'water' ? m.ocean : m.land;
-}
-
-// The lat/lon under a screen point (0..1 of the canvas), or null off the globe.
-export function unproject(fx, fy, view, size) {
-  const c = size / 2, R = (size / 2 - 3) * (view.zoom || 1);
-  const x = (fx * size - c) / R, yv = (c - fy * size) / R;
-  const rr = x * x + yv * yv;
-  if (rr > 1) return null;
-  const z = Math.sqrt(1 - rr), a = rad(view.lat);
-  const y = yv * Math.cos(a) + z * Math.sin(a), zz = -yv * Math.sin(a) + z * Math.cos(a);
-  const lat = Math.asin(y) * 180 / Math.PI;
-  let lon = Math.atan2(x, zz) * 180 / Math.PI + view.lon;
-  lon = ((lon + 180) % 360 + 360) % 360 - 180;
-  return { lat, lon };
-}
 
 // What is at a lat/lon: the continent id (or null) and the ocean id (or null).
 export function mapAt(lat, lon) {

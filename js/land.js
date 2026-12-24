@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeAnimal, addLights, hash } from './lowpoly.js';
+import { keepSmooth, quiet } from './smooth.js';
 
 export const SPOTS = 6;
 const PI = Math.PI;
@@ -41,6 +42,29 @@ const geo = {
   tuft: new THREE.ConeGeometry(0.05, 0.24, 4).translate(0, 0.12, 0),
 };
 const part = (g, c, s, p = [0, 0, 0], r = [0, 0, 0]) => { const m = new THREE.Mesh(g, flat(c)); m.scale.set(...s); m.position.set(...p); m.rotation.set(...r); m.castShadow = true; return m; };
+// Joins still shapes of the same colour into one, so the graphics card gets 20 big pieces and not 700 small ones.
+const loose = new Map(); // each shape as plain triangles
+function join(list, mat) { // list: meshes whose matrixWorld is up to date
+  const from = list.map(o => { if (!loose.has(o.geometry)) loose.set(o.geometry, (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry).attributes.position); return loose.get(o.geometry); });
+  const out = new Float32Array(from.reduce((n, p) => n + p.count * 3, 0)), v = V();
+  let k = 0;
+  list.forEach((o, i) => { for (let j = 0; j < from[i].count; j++, k += 3) v.fromBufferAttribute(from[i], j).applyMatrix4(o.matrixWorld).toArray(out, k); });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(out, 3));
+  g.computeVertexNormals();
+  return new THREE.Mesh(g, mat);
+}
+function joinStill(g) { // everything made with part(), except what moves
+  const sets = new Map(), shapes = new Set(Object.values(geo));
+  g.updateMatrixWorld(true);
+  (function walk(o) {
+    if (o.userData.moves) return;
+    if (o.isMesh && !o.isInstancedMesh && shapes.has(o.geometry)) { if (!sets.has(o.material)) sets.set(o.material, []); sets.get(o.material).push(o); }
+    o.children.forEach(walk);
+  })(g);
+  for (const [mat, list] of sets) { const m = join(list, mat); m.castShadow = true; list.forEach(o => o.removeFromParent()); g.add(m); }
+  g.children.filter(o => o.isGroup && !o.children.length).forEach(o => o.removeFromParent());
+}
 const PLANTS = {
   acacia: i => [part(geo.trunk, '#7b5636', [1, 1.7, 1], [0, 0, 0], [0, 0, 0.1]), part(geo.blob, '#7f9b3b', [1.35, 0.3, 1.2], [-0.15, 1.85, 0]), part(geo.blob, '#93ab47', [0.85, 0.25, 0.8], [0.4, 2.15, 0.1 + (i % 3) * 0.1])],
   round: (i, c = '#4fa24a') => [part(geo.trunk, '#7a5232', [1.1, 0.9, 1.1]), part(geo.blob, c, [0.75, 0.8, 0.75], [0, 1.4, 0]), part(geo.blob, c, [0.5, 0.5, 0.5], [0.45, 1.05, 0.15])],
@@ -88,9 +112,9 @@ function instanced(g, color, list) { // list: [x, y, z, scale, turn]
   return im;
 }
 function cloud(i, s = 1) {
-  const c = new THREE.Group(), mat = (mats.cloud ||= new THREE.MeshStandardMaterial({ color: '#ffffff', flatShading: true, roughness: 1, emissive: '#ffffff', emissiveIntensity: 0.25, fog: false }));
-  for (let k = 0; k < 5; k++) { const m = new THREE.Mesh(geo.puff, mat); m.scale.set(0.9, 0.5, 0.7).multiplyScalar(s * (0.6 + hash(i, k, 3) * 0.7)); m.position.set((k - 2) * 0.75 * s, hash(i, k, 4) * 0.35 * s, (hash(i, k, 5) - 0.5) * 0.6 * s); c.add(m); }
-  return c;
+  const puffs = [], mat = (mats.cloud ||= new THREE.MeshStandardMaterial({ color: '#ffffff', flatShading: true, roughness: 1, emissive: '#ffffff', emissiveIntensity: 0.25, fog: false }));
+  for (let k = 0; k < 5; k++) { const m = new THREE.Mesh(geo.puff, mat); m.scale.set(0.9, 0.5, 0.7).multiplyScalar(s * (0.6 + hash(i, k, 3) * 0.7)); m.position.set((k - 2) * 0.75 * s, hash(i, k, 4) * 0.35 * s, (hash(i, k, 5) - 0.5) * 0.6 * s); m.updateMatrixWorld(); puffs.push(m); }
+  return join(puffs, mat);
 }
 
 function buildPlace(name) {
@@ -108,6 +132,7 @@ function buildPlace(name) {
     const weeds = [], corals = ['#ff8a7a', '#ffb35c', '#ff7fb6', '#b98cff', '#ffd95c'];
     for (let i = 0; i < look.weed; i++) {
       const [x, z] = spot(i, 1, 3.6, 12), w = new THREE.Group(), tall = 3 + (i % 4);
+      w.userData.moves = true;
       let at = w;
       for (let k = 0; k < tall; k++) { const s = new THREE.Group(); s.position.y = k ? 0.42 : 0; s.add(part(geo.pole, k % 2 ? '#3f9a5a' : '#58b56c', [1.7, 0.45, 0.7])); at.add(s); at = s; weeds.push([s, i + k * 0.4]); }
       w.position.set(x, height(look, x, z), z); g.add(w);
@@ -119,9 +144,10 @@ function buildPlace(name) {
       else if (kind === 1) for (let k = 0; k < 5; k++) g.add(part(geo.pole, c, [1.6, 0.5 + hash(i, k, 1) * 0.8, 1.6], [x, y, z], [(hash(i, k, 2) - 0.5) * 1.2, 0, (hash(i, k, 3) - 0.5) * 1.2]));
       else g.add(part(geo.pole, c, [1.4, 0.5, 1.4], [x, y, z]), part(geo.blob, c, [s * 1.3, 0.09, s * 1.3], [x, y + 0.52, z]));
     }
-    const bub = new THREE.IcosahedronGeometry(0.05, 1), bm = new THREE.MeshStandardMaterial({ color: '#dff6ff', transparent: true, opacity: 0.5, roughness: 0.1 }), bs = [];
-    for (let i = 0; i < 44; i++) { const b = new THREE.Mesh(bub, bm); b.position.set((hash(i, 2, 2) - 0.5) * 13, hash(i, 3, 3) * 6, 3 - hash(i, 4, 4) * 10); b.scale.setScalar(0.5 + hash(i, 5, 5) * 1.3); g.add(b); bs.push(b); }
-    ticks.push((t, dt) => bs.forEach((b, i) => { b.position.y += dt * (0.35 + (i % 5) * 0.1); if (b.position.y > 6.5) b.position.y = 0; }));
+    const bub = new THREE.IcosahedronGeometry(0.05, 1), bm = new THREE.MeshStandardMaterial({ color: '#dff6ff', transparent: true, opacity: 0.5, roughness: 0.1 }), bs = new THREE.InstancedMesh(bub, bm, 44), bat = bs.instanceMatrix.array;
+    for (let i = 0; i < 44; i++) { const s = 0.5 + hash(i, 5, 5) * 1.3; bs.setMatrixAt(i, new THREE.Matrix4().makeScale(s, s, s).setPosition((hash(i, 2, 2) - 0.5) * 13, hash(i, 3, 3) * 6, 3 - hash(i, 4, 4) * 10)); }
+    bs.frustumCulled = false; g.add(bs);
+    ticks.push((t, dt) => { for (let i = 0; i < 44; i++) { const y = i * 16 + 13; bat[y] += dt * (0.35 + (i % 5) * 0.1); if (bat[y] > 6.5) bat[y] = 0; } bs.instanceMatrix.needsUpdate = true; }); // 13 = the height in each bubble's matrix
     if (look.floes) for (let i = 0; i < 16; i++) g.add(part(geo.blob, i % 2 ? '#e9f6fc' : '#cfe8f4', [1.6 + hash(i, 1, 1) * 1.6, 0.5, 1.4], [(hash(i, 2, 1) - 0.5) * 26, 5.2 + hash(i, 5, 1) * 0.6, -2 - hash(i, 3, 1) * 14], [0, i, 0]));
     for (let i = 0; i < 12; i++) { const [x, z] = spot(i, 3, 5, 15); g.add(part(geo.blob, '#7d8b97', [0.9, 0.6, 0.8], [x, height(look, x, z), z], [0, i, 0])); }
     return { g, look, ticks };
@@ -167,8 +193,8 @@ const STAND_TALL = { // on phones: two columns, further back instead of wider
   5: [[-1.6, 2.6], [1.6, 1.4], [-1.6, -0.6], [1.6, -2], [-1.6, -4]], 6: [[-1.6, 2.6], [1.6, 1.6], [-1.6, -0.6], [1.6, -1.8], [-1.6, -4], [1.6, -5.2]],
 };
 export function createLand(container, { onHover = () => {}, onPick = () => {} } = {}) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  const smooth = keepSmooth(renderer);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const canvas = renderer.domElement;
@@ -190,6 +216,7 @@ export function createLand(container, { onHover = () => {}, onPick = () => {} } 
     if (name === placeName) return;
     if (place) { scene.remove(place.g); place.g.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.isMesh && !Object.values(geo).includes(o.geometry)) o.geometry.dispose(); }); }
     place = buildPlace(name); placeName = name;
+    joinStill(place.g);
     scene.add(place.g);
     const [top, low] = place.look.sky;
     container.style.background = `linear-gradient(${top}, ${low} ${place.look.air ? 75 : place.look.sea ? 19 : 36}%)`;
@@ -211,7 +238,14 @@ export function createLand(container, { onHover = () => {}, onPick = () => {} } 
   async function setAnimals(list) {
     const my = ++token;
     hover(null);
-    const made = await Promise.all(list.slice(0, SPOTS).map(a => makeAnimal(a.id).catch(() => null)));
+    const made = [];
+    for (const a of list.slice(0, SPOTS)) { // one at a time, so the picture keeps moving
+      const m = await makeAnimal(a.id).catch(() => null);
+      if (m) await renderer.compileAsync(m.root, camera, scene).catch(() => {});
+      if (my !== token) return;
+      made.push(m);
+      await quiet(60);
+    }
     if (my !== token) return;
     actors.forEach(o => scene.remove(o.holder));
     actors = made.map((m, i) => {
@@ -276,11 +310,15 @@ export function createLand(container, { onHover = () => {}, onPick = () => {} } 
 
   // ---------- loop ----------
   let last = 0, t = 0, raf = 0, w = 0, h = 0;
-  function loop(now) {
-    raf = requestAnimationFrame(loop);
-    const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+  function fit() { // follow the size of the page
     const W = container.clientWidth, H = container.clientHeight;
     if (W !== w || H !== h) { const was = tall(); w = W; h = H; renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); if (tall() !== was) seat(); aim(); }
+  }
+  function loop(now) {
+    raf = requestAnimationFrame(loop);
+    smooth(now - last);
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+    fit();
     controls.update();
     place?.ticks.forEach(f => f(t, dt));
     actors.forEach((o, i) => move(o, i, t, dt));
@@ -288,8 +326,22 @@ export function createLand(container, { onHover = () => {}, onPick = () => {} } 
     if (ring.visible) { ring.position.set(hot.holder.position.x, 0.03, hot.holder.position.z); ring.scale.setScalar(hot.r * (1 + Math.sin(t * 5) * 0.04)); }
     renderer.render(scene, camera);
   }
+  // Gets the graphics card ready in the background, so the first frame of a place does not freeze the page.
+  const prepare = () => Promise.race([renderer.compileAsync(scene, camera).catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
   return {
-    canvas, setPlace, setAnimals,
+    canvas, setPlace, setAnimals, prepare,
+    async warmUp() { // once, while you are still looking at the Earth
+      if (placeName) return;
+      setPlace('savanna', 'land');
+      await prepare();
+      const m = await makeAnimal('wolf').catch(() => null); // ready-made animals bend with bones, which needs its own code on the graphics card
+      if (m) { m.root.traverse(o => { if (o.isMesh) o.castShadow = true; }); await renderer.compileAsync(m.root, camera, scene).catch(() => {}); }
+      await quiet(3000);
+      if (running) return;
+      if (m) scene.add(m.root);
+      fit(); renderer.render(scene, camera);
+      if (m) scene.remove(m.root);
+    },
     point(id) { hover(actors.find(o => o.a.id === id) || null); }, // highlight from outside, e.g. while pointing at a card
     run(on) { if (on === running) return; running = on; cancelAnimationFrame(raf); if (on) { last = performance.now(); raf = requestAnimationFrame(loop); } },
     get actors() { return actors; }, camera,

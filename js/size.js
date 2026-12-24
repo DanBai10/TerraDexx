@@ -4,7 +4,7 @@ import { frame } from './animals.js';
 
 // Rough real-world figure height (top of head) used only for the size comparison drawing.
 const FIGURE_M = { lion: 1.25, elephant: 3.3, giraffe: 5.2, zebra: 1.8, fox: 0.5, panda: 0.8, kangaroo: 1.5, wolf: 1.0,
-  jaguar: 0.85, sloth: 0.45, llama: 1.75, gorilla: 1.4, lemur: 0.75, orangutan: 1.2, penguin: 1.1 };
+  jaguar: 0.85, sloth: 0.45, llama: 1.75, gorilla: 1.4, lemur: 0.75, orangutan: 1.2, penguin: 1.1, tiger: 1.1, polarbear: 1.6 };
 function human(h) {
   const w = Math.max(8, Math.round(h * 0.42));
   const g = new PixelGrid(w + 4, Math.ceil(h) + 3);

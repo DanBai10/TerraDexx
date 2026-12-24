@@ -20,6 +20,17 @@ export const HOME = {
   penguin: { lat: -76, lon: 25, places: ['antarctica'], areas: 'AQ', where: 'Antarctica' },
   dolphin: { lat: 28, lon: -45, places: ['atlantic', 'pacific', 'indian'], areas: 'northatlantic caribbean mediterranean southatlantic northpacific tropicalpacific southpacific coralsea indian', where: 'Warm and mild seas worldwide' },
   eagle: { lat: 56, lon: -128, places: ['namerica'], areas: 'US CA MX', where: 'North America' },
+  philippineeagle: { lat: 8.1, lon: 124.9, places: ['asia'], areas: 'PH', where: 'The Philippines' },
+  tiger: { lat: 22.3, lon: 80.6, places: ['asia'], areas: 'IN NP BT BD MM TH MY ID CN RU', where: 'South & Southeast Asia, China and Russia' },
+  polarbear: { lat: 75, lon: -94.5, places: ['namerica', 'europe', 'asia'], areas: 'CA GL NO RU US', where: 'Around the Arctic Ocean' },
+  seaturtle: { lat: -11.5, lon: 144.6, places: ['pacific', 'atlantic', 'indian'], areas: 'tropicalpacific northpacific southpacific coralsea northatlantic caribbean mediterranean southatlantic indian', where: 'Warm seas around the world' },
+  clownfish: { lat: 6.5, lon: 104, places: ['pacific', 'indian'], areas: 'tropicalpacific indian', where: 'Reefs of Southeast Asia and north-west Australia' },
+  shark: { lat: 29, lon: -119, places: ['pacific', 'atlantic', 'indian'], areas: 'northpacific southpacific northatlantic southatlantic mediterranean indian', where: 'Cool and mild seas worldwide' },
+  humpback: { lat: 22.5, lon: -157.5, places: ['pacific', 'atlantic', 'indian', 'arctic', 'southern'], areas: 'northpacific tropicalpacific southpacific coralsea northatlantic caribbean southatlantic indian arctic southern', where: 'All the big oceans' },
+  octopus: { lat: 40.5, lon: 1.2, places: ['atlantic'], areas: 'mediterranean northatlantic', where: 'Mediterranean Sea and north-east Atlantic' },
+  barnowl: { lat: 52.6, lon: 0.2, places: ['europe', 'africa', 'asia'], areas: 'AL AT BY BE BA BG HR CZ DK FR DE GR HU IE IT XK LT LU MK MD ME NL PL PT RO RU RS SK SI ES CH UA GB TR CY GE AZ BH IR IQ IL JO KW LB OM PS QA SA SY AE YE DZ AO BJ BW BF BI CM CV CF TD KM CG CD CI EG GQ ER ET GA GM GH GN GW KE LS LR LY MG MW ML MR MA MZ NA NE NG RW ST SN SL SO ZA SS SD SZ TZ TG TN UG EH ZM ZW', where: 'Europe, Africa and south-west Asia' },
+  macaw: { lat: -12.8, lon: -69.3, places: ['samerica', 'namerica'], areas: 'MX BZ GT HN NI CR PA CO VE GY SR GF EC PE BO BR', where: 'Central & South America' },
+  hummingbird: { lat: 35.6, lon: -83.5, places: ['namerica'], areas: 'US CA MX GT BZ SV HN NI CR PA', where: 'North & Central America' },
 };
 for (const h of Object.values(HOME)) h.areas = h.areas.split(' ');
 

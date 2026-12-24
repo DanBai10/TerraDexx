@@ -1,9 +1,10 @@
-// Cute low-poly 3D animals for TerraDex.
+// Cute low-poly 3D animals for TerraDexx.
 // Most animals are built by code from simple shapes (balls, tubes, cones, flat fins), each with a short recipe below,
 // so any new species can get a model without 3D software. A few use free ready-made animated models (CC0, by
 // Quaternius, see assets/models/CREDITS.md). Every model faces +x, stands on y = 0 and is about 1 unit tall or long.
 import * as THREE from 'three';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+import { quiet } from './smooth.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const PI = Math.PI, S = Math.sin, C = Math.cos;
@@ -120,7 +121,7 @@ function quad(o) {
   const hipY = by - H * 0.12;
   const parts = { head: [], neck: [], tail: [], body: [] };
   const add = (where, ...m) => parts[where].push(...m);
-  parts.body.push(part(G.ball(o.detail ?? 2), { at: [0, by, 0], size: [L / 2, H / 2, W / 2], color: coat, shape: o.bodyShape, jitter: 0.06 }));
+  parts.body.push(part(G.ball(o.detail ?? 2), { at: [0, by, 0], size: [L / 2, H / 2, W / 2], color: coat, shape: o.bodyShape, jitter: o.jitter ?? 0.06 }));
   // legs
   const legs = [[L * (lg.fx ?? 0.3), 1], [L * (lg.fx ?? 0.3), -1], [-L * (lg.bx ?? 0.3), 1], [-L * (lg.bx ?? 0.3), -1]].map(([x, sd]) => {
     const z = W * (lg.zs ?? 0.27) * sd, len = hipY;
@@ -198,7 +199,7 @@ function swimmer(o) {
   const coat = o.coat || o.c, mat = o.glass ? GLASS : MAT;
   const front = [], back = [];
   // the body: front 60% is rigid, the tail end bends
-  front.push(part(G.ball(o.detail ?? 2), { at: [0, by, 0], size: [half, H / 2, W / 2], shape, color: coat, mat, jitter: 0.04 }));
+  front.push(part(G.ball(o.detail ?? 2), { at: [0, by, 0], size: [half, H / 2, W / 2], shape, color: coat, mat, jitter: o.jitter ?? 0.04 }));
   const P = { L, H, W, by, half };
   const add = (where, ...m) => (where === 'tail' ? back : front).push(...m);
   const ey = eyes(half * (o.eyeX ?? 0.6), by + H * (o.eyeY ?? 0.08), W * (o.eyeZ ?? 0.3), H * (o.eyeR ?? 0.07));
@@ -240,7 +241,7 @@ function bird(o) {
   parts.push(part(G.ball(1), { at: [hx, hy, 0], size: [hd.r * 1.1, hd.r, hd.r * 0.9], color: hd.color || coat }));
   const bk = o.beak;
   parts.push(part(G.cone(bk.r, bk.len, 5), { at: [hx + hd.r * 0.85 + bk.len / 2, hy - (bk.down ?? 0.15) * hd.r, 0], rot: [0, 0, -PI / 2 - (bk.droop ?? 0)], color: bk.color, jitter: 0.02 }));
-  const ey = eyes(hx + hd.r * 0.45, hy + hd.r * 0.25, hd.r * 0.62, hd.r * (o.eyeR ?? 0.2));
+  const ea = o.eyeAt || [0.45, 0.25, 0.62], ey = eyes(hx + hd.r * ea[0], hy + hd.r * ea[1], hd.r * ea[2], hd.r * (o.eyeR ?? 0.2));
   parts.push(...ey);
   // tail
   const tl = o.tail, tx = -L * 0.45;
@@ -341,6 +342,33 @@ const R = {
     extra(add, P) { for (const sd of [1, -1]) add('head', part(G.ball(1), { at: [P.hx + 0.2, P.hy + 0.06, 0.2 * sd], size: [0.06, 0.12, 0.09], rot: [0.5 * sd, 0, 0.3], color: '#26262b', jitter: 0.02 })); },
   }),
   kangaroo: () => kangaroo(),
+  tiger: () => {
+    const O = '#e2862f', K = '#2b1c14', W = '#f8f0e0';
+    const coat = (x, y, z) => (S(x * 25 + S(y * 9 + (z > 0 ? 0 : 1.3)) * 1.2) > 0.62 ? K : y < 0.56 ? W : O);
+    return quad({
+      L: 1.6, H: 0.62, W: 0.54, c: coat, detail: 9, jitter: 0.03, stride: 6,
+      leg: { len: 0.52, r: 0.105, rb: 0.09, hoof: W, hoofH: 0.06, hs: 6 }, legColor: (x, y) => (S(y * 34) > 0.6 && y > 0.22 ? K : O),
+      neck: { len: 0.24, ang: 26, r: 0.2, color: coat }, head: { r: 0.26, len: 1.05, color: O }, snout: { len: 0.13, r: 0.125, color: W, down: 0.36 }, nose: '#c9705f',
+      ears: { kind: 'round', size: 0.08, color: K }, tail: { len: 0.72, r: 0.045, ang: -28, color: O },
+      extra(add, P) {
+        add('tail', part(G.ball(1), { at: P.te, size: [0.06, 0.045, 0.04], rot: [0, 0, 0.5], color: K, jitter: 0.02 }));
+        for (const sd of [1, -1]) {
+          add('head', part(G.ball(1), { at: [P.hx + 0.02, P.hy - 0.1, 0.17 * sd], size: [0.13, 0.12, 0.08], color: W, jitter: 0.05 })); // cheeks
+          add('head', part(G.ball(1), { at: [P.hx + 0.14, P.hy + 0.125, 0.1 * sd], size: [0.045, 0.028, 0.045], color: W, jitter: 0 })); // white above the eyes
+          add('head', part(G.ball(0), { at: [P.hx - 0.13, P.hy + 0.19, 0.16 * sd], size: [0.012, 0.022, 0.022], color: W, jitter: 0 })); // the white spot behind each ear
+          for (const [a, b] of [[0, 0.02], [-0.08, -0.04]]) add('head', stick([P.hx + a, P.hy + b, 0.225 * sd], [P.hx + a - 0.03, P.hy + b - 0.11, 0.215 * sd], 0.016, 0.01, K, 4));
+        }
+        for (const [a, w] of [[0.1, 0.05], [0.03, 0.08], [-0.05, 0.1]]) add('head', stick([P.hx + a, P.hy + 0.225 - Math.abs(a) * 0.35, -w], [P.hx + a, P.hy + 0.225 - Math.abs(a) * 0.35, w], 0.016, 0.016, K, 4)); // forehead
+        for (let i = 1; i < 5; i++) { const k = i / 5, x = P.tb[0] + (P.te[0] - P.tb[0]) * k, y = P.tb[1] + (P.te[1] - P.tb[1]) * k; add('tail', stick([x, y, 0], [x - 0.05, y - 0.027, 0], 0.05 - k * 0.008, 0.049 - k * 0.008, K, 6)); }
+      },
+    });
+  },
+  polarbear: () => quad({
+    L: 1.62, H: 0.86, W: 0.74, c: (x, y, z) => (hash(x * 9, y * 9, z * 9) > 0.7 ? '#e9e1cb' : '#f6f2e6'), detail: 3, stride: 4.5, swing: 0.36, waddle: true,
+    legColor: '#f0ead9', leg: { len: 0.52, r: 0.16, rb: 0.155, hoof: '#ddd4bd', hoofH: 0.05, zs: 0.28 },
+    neck: { len: 0.36, ang: 14, r: 0.24, color: '#f6f2e6' }, head: { r: 0.23, len: 1.2, h: 0.88, color: '#f8f5ea' }, snout: { len: 0.17, r: 0.115, color: '#f1ebda', down: 0.28 }, nose: '#1b1b1f', eyeR: 0.12,
+    ears: { kind: 'round', size: 0.065, color: '#e6dec8' }, tail: { len: 0.1, r: 0.06, ang: -30 },
+  }),
   jaguar: () => {
     const coat = spots(6.2, '#dca04a', '#33241a', '#f1d8a6');
     return quad({
@@ -438,6 +466,59 @@ const R = {
       add('tail', part(G.flat([[0, 0], [-0.4, 0.5], [-0.3, 0.05], [-0.4, -0.5]], 0.04), { at: [-P.half * 0.9, P.by, 0], rot: [PI / 2, 0, 0], color: '#4c535a', mat: MAT2 }));
     },
   }),
+  humpback: () => swimmer({
+    L: 2.8, H: 0.74, W: 0.7, y: 0.6, eyeX: 0.46, eyeY: -0.1, eyeZ: 0.42, eyeR: 0.05, beat: 3, detail: 4,
+    c: (x, y, z) => (y < 0.5 && x > -0.35 ? (S(z * 46) > -0.2 ? '#e6e4dc' : '#8b949b') : '#414d59'), // the grooves under the chin
+    profile: u => (u < 0.55 ? 0.2 + 0.8 * S((u / 0.55) * PI / 2) : 1 - 0.5 * ((u - 0.55) / 0.45) ** 2.4),
+    extra(add, P) {
+      add('body', part(G.flat([[0.16, 0], [-0.1, 0.13], [-0.16, 0.1], [-0.2, 0]], 0.06), { at: [-0.45, P.by + 0.27, 0], color: '#3a454f', mat: MAT2 }));
+      for (const sd of [1, -1]) { // very long flippers with a bumpy front edge
+        const f = part(G.flat([[0.12, 0], [0.13, 0.2], [0.07, 0.42], [0.06, 0.62], [-0.06, 0.92], [-0.16, 0.8], [-0.14, 0.4], [-0.12, 0]], 0.04), { at: [0.5, P.by - 0.16, 0.26 * sd], rot: [PI / 2 * sd + 0.45 * sd, 0, 0], color: (x, y, z) => (Math.abs(z) > 0.42 ? '#eeece4' : '#56626d'), mat: MAT2 });
+        add('body', f);
+      }
+      for (const [x, a] of [[1.24, 0], [1.14, 0.45], [1.14, -0.45], [1.0, 0], [0.88, 0.35], [0.88, -0.35], [1.18, 1.3], [1.18, -1.3], [1.04, 1.4], [1.04, -1.4]]) {
+        const k = Math.sqrt(1 - (x / P.half) ** 2) * (1 - 0.5 * ((x / P.half - 0.1) / 0.9) ** 2.4) * 0.97; // on the skin
+        add('body', part(G.ball(0), { at: [x, P.by + C(a) * k * P.H / 2, S(a) * k * P.W / 2], size: [0.034, 0.026, 0.034], color: '#5f6d79', jitter: 0 })); // knobs on the head
+      }
+      add('tail', part(G.flat([[0.08, 0.05], [-0.18, 0.55], [-0.36, 0.62], [-0.26, 0.3], [-0.24, 0], [-0.26, -0.3], [-0.36, -0.62], [-0.18, -0.55], [0.08, -0.05]], 0.05), { at: [-P.half * 0.92, P.by, 0], rot: [PI / 2, 0, 0], color: '#3a454f', mat: MAT2 }));
+    },
+  }),
+  shark: () => swimmer({
+    L: 2.3, H: 0.62, W: 0.5, y: 0.6, kind: 'fish', detail: 4, eyeX: 0.66, eyeY: 0.06, eyeZ: 0.3, eyeR: 0.05, beat: 4,
+    c: (x, y) => (y < 0.55 ? '#f3f4f1' : '#7a8893'),
+    profile: u => (u < 0.55 ? 0.14 + 0.86 * S((u / 0.55) * PI / 2) : 1 - 0.55 * ((u - 0.55) / 0.45) ** 1.8),
+    extra(add, P) {
+      const g = '#6f7d88';
+      add('body', part(G.flat([[0.2, 0], [-0.12, 0.36], [-0.2, 0.36], [-0.17, 0]], 0.045), { at: [0.05, P.by + 0.27, 0], color: g, mat: MAT2 }));
+      add('body', part(G.flat([[0.05, 0], [-0.06, 0.08], [-0.07, 0]], 0.03), { at: [-0.68, P.by + 0.15, 0], color: g, mat: MAT2 }));
+      for (const sd of [1, -1]) {
+        add('body', part(G.flat([[0.18, 0], [-0.22, 0.52], [-0.3, 0.5], [-0.14, 0]], 0.035), { at: [0.38, P.by - 0.12, 0.18 * sd], rot: [PI / 2 * sd + 0.35 * sd, 0, 0], color: g, mat: MAT2 }));
+        for (let i = 0; i < 4; i++) add('body', stick([0.52 - i * 0.05, P.by + 0.07, 0.238 * sd], [0.5 - i * 0.05, P.by - 0.09, 0.235 * sd], 0.008, 0.008, '#4e5a64', 4)); // gills
+        add('body', stick([1.0, P.by - 0.075, 0.03 * sd], [0.76, P.by - 0.12, 0.165 * sd], 0.009, 0.007, '#5b6770', 4)); // the mouth
+      }
+      add('tail', part(G.flat([[0.1, 0.05], [-0.22, 0.48], [-0.32, 0.5], [-0.2, 0.06], [-0.28, -0.32], [-0.18, -0.3], [0.1, -0.05]], 0.04), { at: [-P.half * 0.93, P.by, 0], color: g, mat: MAT2 }));
+    },
+  }),
+  clownfish: () => {
+    const O = '#f27a1f', K = '#1d1a1c', W = '#fbfaf5', at = [0.26, -0.06, -0.41];
+    const coat = x => { for (const b of at) { const d = Math.abs(x - b); if (d < 0.055) return W; if (d < 0.085) return K; } return O; };
+    const fin = (pts, o) => part(G.flat(pts, 0.025), { color: O, mat: MAT2, jitter: 0.01, ...o });
+    return swimmer({
+      L: 1.15, H: 0.6, W: 0.32, y: 0.5, kind: 'fish', detail: 14, jitter: 0.012, c: coat, eyeX: 0.72, eyeY: 0.12, eyeZ: 0.3, eyeR: 0.07, beat: 7,
+      profile: u => (u < 0.55 ? 0.34 + 0.66 * S((u / 0.55) * PI / 2) : 1 - 0.42 * ((u - 0.55) / 0.45) ** 2),
+      extra(add, P) {
+        add('body', fin([[0.22, -0.04], [0.14, 0.13], [0, 0.12], [-0.08, 0.08], [-0.2, 0.17], [-0.34, 0.1], [-0.36, -0.05]], { at: [0, P.by + 0.27, 0] }));
+        add('body', fin([[0.02, 0.04], [-0.14, -0.13], [-0.28, -0.1], [-0.3, 0.05]], { at: [-0.05, P.by - 0.27, 0] }));
+        for (const sd of [1, -1]) {
+          add('body', fin([[0, 0.05], [-0.16, 0.13], [-0.24, 0], [-0.16, -0.12], [0, -0.05]], { at: [0.13, P.by - 0.06, 0.15 * sd], rot: [0, 0.6 * sd, 0], color: x => (x < -0.05 ? K : O) }));
+          add('body', fin([[0.04, 0], [-0.08, -0.2], [-0.16, -0.14], [-0.08, 0]], { at: [0.14, P.by - 0.26, 0.06 * sd], rot: [0.3 * sd, 0, 0] }));
+        }
+        add('tail', fin([[0.06, 0.08], [-0.16, 0.2], [-0.27, 0.1], [-0.29, 0], [-0.27, -0.1], [-0.16, -0.2], [0.06, -0.08]], { at: [-P.half * 0.95, P.by, 0], color: x => (x < -0.75 ? K : O) }));
+      },
+    });
+  },
+  octopus: () => octopus(),
+  seaturtle: () => turtle({ shell: patches(4.6, '#cdb67c', '#6f5c34'), skin: '#5f6d48', edge: '#dcd3a2', under: '#efe6bd' }),
   leatherback: () => turtle(),
   jelly: () => jelly(),
   dumbo: () => dumbo(),
@@ -475,6 +556,29 @@ const R = {
     head: { r: 0.11, color: (x, y) => (y < 0.67 ? '#c8243b' : '#4f9a5c') }, beak: { r: 0.012, len: 0.24, color: '#1f2125', down: 0.05 },
     tail: { len: 0.16, w: 0.08, color: '#3e6b48' },
     wing: { span: 0.42, chord: 0.16, kind: 'pointed', sweep: 0.08, color: '#6d7c73' },
+  }),
+  barnowl: () => bird({
+    L: 0.62, H: 0.36, W: 0.36, y: 0.6, beat: 5, flapAmp: 0.65, eyeR: 0.15, eyeAt: [0.98, 0.1, 0.34],
+    c: (x, y, z) => (y < 0.62 ? '#fbf6ea' : hash(x * 15, y * 15, z * 15) > 0.72 ? '#a9a39a' : '#d9a55c'), feet: '#f0e7d3',
+    head: { r: 0.19, color: (x, y) => (x < 0.3 ? '#d3a05a' : '#fdfaf2') }, beak: { r: 0.022, len: 0.07, color: '#e9cfae', down: 0.25, droop: 1.0 },
+    tail: { len: 0.17, w: 0.12, color: '#e0b878' },
+    wing: { span: 0.82, chord: 0.36, kind: 'round', color: (x, y, z) => (hash(x * 12, 1, z * 12) > 0.76 ? '#a9a39a' : '#dcac66'), bar: '#c08d4c' },
+    extra(add, P) { // the heart-shaped face: two pale discs with a brown rim
+      for (const sd of [1, -1]) {
+        add(part(G.ball(2), { at: [P.hx + 0.1, P.hy + 0.02, 0.075 * sd], size: [0.075, 0.15, 0.115], rot: [0.25 * sd, 0, 0], color: '#b57c3c', jitter: 0 }));
+        add(part(G.ball(2), { at: [P.hx + 0.122, P.hy + 0.02, 0.072 * sd], size: [0.07, 0.132, 0.1], rot: [0.25 * sd, 0, 0], color: '#fffdf7', jitter: 0 }));
+      }
+    },
+  }),
+  macaw: () => bird({
+    L: 0.66, H: 0.28, W: 0.28, y: 0.6, c: '#d62a26', beat: 6, eyeR: 0.14, feet: '#4b4642',
+    head: { r: 0.135, color: '#d62a26' }, beak: { r: 0.075, len: 0.15, color: '#f3ead6', down: 0.2, droop: 0.65 },
+    tail: { len: 0.72, w: 0.085, color: (x, y, z) => (Math.abs(z) > 0.045 || x < -0.85 ? '#2f63b8' : '#d62a26') },
+    wing: { span: 0.78, chord: 0.27, kind: 'pointed', sweep: 0.12, color: (x, y, z) => (Math.abs(z) < 0.32 ? '#d62a26' : Math.abs(z) < 0.48 ? '#f5c52c' : '#2a66c4'), bar: '#2a66c4' },
+    extra(add, P) {
+      add(part(G.cone(0.045, 0.09, 5), { at: [P.hx + 0.13, P.hy - 0.085, 0], rot: [0, 0, -PI / 2 - 0.4], color: '#26211f', jitter: 0.01 })); // the dark lower beak
+      for (const sd of [1, -1]) add(part(G.ball(1), { at: [P.hx + 0.062, P.hy, 0.074 * sd], size: [0.068, 0.07, 0.05], color: '#fbf3ea', jitter: 0 })); // bare white cheeks
+    },
   }),
   tern: () => bird({
     L: 0.6, H: 0.22, W: 0.24, y: 0.6, c: (x, y) => (y < 0.56 ? '#ffffff' : '#e9edf0'), beat: 6,
@@ -603,14 +707,15 @@ function kangaroo() {
   };
 }
 
-function turtle() {
+// o = colours: shell (function), skin, edge (pale lines on the skin), under. Without them: the leatherback.
+function turtle(o = { skin: '#3b3f44', edge: '#c9ccd0', under: '#d9d4cc' }) {
   const by = 0.4, parts = [];
-  const shell = (x, y, z) => { const a = Math.atan2(z, y - by); return Math.abs(S(a * 3.5)) < 0.18 ? '#6b7177' : hash(x * 20, y * 20, z * 20) > 0.85 ? '#a8adb2' : '#2f3337'; };
-  parts.push(part(G.ball(3), { at: [0, by, 0], size: [0.75, 0.3, 0.5], color: shell, shape: v => { if (v.y < 0) v.y *= 0.45; if (v.x < 0) { v.z *= 1 + v.x * 0.45; v.y *= 1 + v.x * 0.3; } } }));
-  const head = joint([0.72, by, 0], part(G.ball(1), { at: [0.86, by + 0.02, 0], size: [0.18, 0.13, 0.14], color: (x, y) => (y < by - 0.04 ? '#d9d4cc' : '#3b3f44') }), ...eyes(0.95, by + 0.06, 0.1, 0.022));
+  const shell = o.shell ? (x, y, z) => (y < by - 0.03 ? o.under : o.shell(x, y, z)) : (x, y, z) => { const a = Math.atan2(z, y - by); return Math.abs(S(a * 3.5)) < 0.18 ? '#6b7177' : hash(x * 20, y * 20, z * 20) > 0.85 ? '#a8adb2' : '#2f3337'; };
+  parts.push(part(G.ball(o.shell ? 9 : 3), { at: [0, by, 0], size: [0.75, 0.3, 0.5], color: shell, shape: v => { if (v.y < 0) v.y *= 0.45; if (v.x < 0) { v.z *= 1 + v.x * 0.45; v.y *= 1 + v.x * 0.3; } } }));
+  const head = joint([0.72, by, 0], part(G.ball(1), { at: [0.86, by + 0.02, 0], size: [0.18, 0.13, 0.14], color: (x, y) => (y < by - 0.04 ? o.under : o.skin) }), ...eyes(0.95, by + 0.06, 0.1, 0.022));
   const flip = (x, len, wd, sd, back) => joint([x, by - 0.05, 0.4 * sd],
     part(G.flat(back ? [[0.08, 0], [-0.08, 0.22], [-0.16, 0.18], [-0.08, 0]] : [[0.12, 0], [-0.1, len * 0.6], [-0.42, len], [-0.2, len * 0.55], [-0.1, 0]], 0.04),
-      { at: [x, by - 0.05, 0.38 * sd], rot: [PI / 2 * sd, 0, 0], color: (px, py, pz) => (hash(px * 30, 1, pz * 30) > 0.8 ? '#c9ccd0' : '#3b3f44'), mat: MAT2 }));
+      { at: [x, by - 0.05, 0.38 * sd], rot: [PI / 2 * sd, 0, 0], color: (px, py, pz) => (hash(px * 30, 1, pz * 30) > 0.8 ? o.edge : o.skin), mat: MAT2 }));
   const front = [1, -1].map(sd => flip(0.3, 0.75, 0.2, sd, false));
   const back = [1, -1].map(sd => flip(-0.55, 0.3, 0.1, sd, true));
   const body = joint([0, by, 0], parts, head, front, back);
@@ -656,6 +761,41 @@ function jelly() {
   };
 }
 
+// Common octopus: a soft bag of a body behind two raised eyes, and eight long arms that curl.
+function octopus() {
+  const by = 0.42, skin = (x, y, z) => { const h = hash(x * 14, y * 14, z * 14); return h > 0.8 ? '#e2a77c' : h > 0.45 ? '#b9623d' : '#a4512f'; };
+  const mantle = joint([-0.02, by + 0.06, 0], part(G.ball(3), { at: [-0.26, by + 0.26, 0], size: [0.36, 0.25, 0.25], rot: [0, 0, -0.55], color: skin, jitter: 0.05 }));
+  const head = part(G.ball(2), { at: [0.02, by + 0.03, 0], size: [0.22, 0.19, 0.2], color: skin, jitter: 0.05 });
+  const lids = [1, -1].map(sd => part(G.ball(1), { at: [0.09, by + 0.19, 0.12 * sd], size: [0.09, 0.085, 0.075], color: '#c9764c', jitter: 0.02 }));
+  const ey = eyes(0.155, by + 0.205, 0.15, 0.036);
+  const arms = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i + 0.5) / 8 * PI * 2, n = 7, len = 0.135;
+    let p = [C(a) * 0.12, by - 0.06, S(a) * 0.12], r = 0.062, dir = a;
+    const bits = [];
+    for (let k = 0; k < n; k++) { // down to the ground, out, then curling at the end
+      const up = k < 2 ? -0.75 : k < 4 ? -0.18 : 0.12 + (k - 4) * 0.2, flat = Math.sqrt(1 - Math.min(0.95, up * up));
+      const q = [p[0] + C(dir) * len * flat, Math.max(0.03, p[1] + up * len), p[2] + S(dir) * len * flat];
+      bits.push(stick(p, q, r, r * 0.8, skin, 6));
+      if (k > 1 && k < 6) bits.push(part(G.ball(0), { at: [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - r * 0.75, (p[2] + q[2]) / 2], size: [r * 0.5, r * 0.3, r * 0.5], color: '#f3d9c4', jitter: 0 })); // suckers
+      p = q; r *= 0.8; dir += (i % 2 ? 1 : -1) * (k < 2 ? 0.05 : 0.34);
+    }
+    arms.push(joint([C(a) * 0.1, by - 0.05, S(a) * 0.1], bits));
+  }
+  const body = joint([0, by, 0], mantle, head, lids, ey, arms), root = new THREE.Group();
+  root.add(body);
+  return {
+    root,
+    update(t, dt, moving) {
+      const breath = S(t * 1.8) * 0.04;
+      mantle.scale.set(1 - breath, 1 + breath, 1 + breath);
+      arms.forEach((a, i) => { a.rotation.y = S(t * (moving ? 3 : 0.9) + i * 1.7) * (moving ? 0.22 : 0.1); a.rotation.z = Math.max(0, S(t * (moving ? 3 : 0.7) + i * 2.1)) * (moving ? 0.12 : 0.05) * (C((i + 0.5) / 8 * PI * 2) > 0 ? 1 : -1); });
+      body.position.y = by + (moving ? S(t * 3) * 0.02 + 0.02 : 0);
+      ey.forEach(e => { e.scale.y = (t % 4.3) < 0.13 ? 0.2 : 1; });
+    },
+  };
+}
+
 function dumbo() {
   const by = 0.6, pink = '#e9a2a8';
   const mantle = part(G.ball(2), { at: [0, by + 0.12, 0], size: [0.3, 0.36, 0.3], color: (x, y) => (y > by + 0.3 ? '#f0b5b9' : pink) });
@@ -688,9 +828,20 @@ const READY = {
   wolf: { file: 'wolf', turn: 0, walk: 'Walking', idle: 'Idle',
     paint: (x, y, z, b) => (y < b.min.y + (b.max.y - b.min.y) * 0.38 || x > b.max.x - (b.max.x - b.min.x) * 0.1 && y < b.min.y + (b.max.y - b.min.y) * 0.62 ? '#e2dccf' : y > b.min.y + (b.max.y - b.min.y) * 0.7 ? '#6d6a66' : '#8f8b85') },
   fox: { file: 'fox', turn: -PI / 2, walk: 0, idle: null, mats: { 'Material.001': '#d8662f', 'Material.002': '#f5efe6' } },
-  eagle: { file: 'eagle', turn: PI / 2, walk: 'EagleArmature|Flying', idle: null, glide: true, mats: { Wings: '#5a3a20', Head: '#f6f2ea', Beak: '#f0b72f', Claws: '#f0b72f' } },
+  // glide: the second in the flying clip when the wings are flattest
+  eagle: { file: 'eagle', turn: -PI / 2, walk: 'EagleArmature|Flying', idle: null, glide: 0, mats: { Wings: '#5a3a20', Head: '#f6f2ea', Beak: '#f0b72f', Claws: '#f0b72f' } },
+  // the same eagle, repainted: brown above, white below, a pale shaggy crest and a big blue-grey beak
+  philippineeagle: { file: 'eagle', turn: -PI / 2, walk: 'EagleArmature|Flying', idle: null, glide: 0,
+    paint: (x, y, z, b, n, part) => {
+      if (part === 'Beak') return z < 0 ? '#6f8294' : '#e3bd4e'; // the head is at the low z end; its yellow legs share this part
+      if (part === 'Claws') return '#2b2a2c';
+      if (z < 0 && Math.abs(x) < 60) return z < -72 ? '#5b5752' : hash(x, y, z) > 0.7 ? '#8a5f38' : '#e2c796';
+      const under = Math.abs(x) < 45 ? n.y < -0.1 : -Math.sign(x) * n.x - n.y > 0.1; // the wings are folded down in the file
+      return under ? '#f4efe4' : hash(x, y, z) > 0.8 ? '#654529' : '#54371f';
+    },
+    crest: { bone: 'Bone003', color: '#c9a36c' } },
 };
-const fbxCache = {};
+const fbxCache = {}, fits = {}; // files, and the size and place worked out for each animal
 async function ready(id) {
   const cfg = READY[id];
   const { SkeletonUtils } = await import('three/addons/utils/SkeletonUtils.js').then(m => ({ SkeletonUtils: m }));
@@ -704,11 +855,14 @@ async function ready(id) {
     m.castShadow = true;
     if (cfg.paint) {
       m.geometry = m.geometry.clone();
-      const p = m.geometry.attributes.position, v = V(), cols = new Float32Array(p.count * 3), box = new THREE.Box3();
+      const p = m.geometry.attributes.position, v = V(), nm = V(), cols = new Float32Array(p.count * 3), box = new THREE.Box3(), names = [], mats = [].concat(m.material);
+      for (const g of m.geometry.groups) names.fill(mats[g.materialIndex]?.name, names.length, names.length = g.start + g.count);
+      m.geometry.clearGroups();
       for (let i = 0; i < p.count; i++) box.expandByPoint(v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld));
       for (let i = 0; i < p.count; i++) {
         v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld);
-        col.set(cfg.paint(v.x, v.y, v.z, box));
+        nm.fromBufferAttribute(m.geometry.attributes.normal, i).transformDirection(m.matrixWorld);
+        col.set(cfg.paint(v.x, v.y, v.z, box, nm, names[i]));
         cols.set([col.r, col.g, col.b], i * 3);
       }
       m.geometry.setAttribute('color', new THREE.BufferAttribute(cols, 3));
@@ -718,6 +872,15 @@ async function ready(id) {
       if (m.material.length === 1) m.material = m.material[0];
     }
   });
+  if (cfg.crest) { // shaggy feathers behind the head, fixed to the head bone so they move with it
+    const bone = obj.getObjectByName(cfg.crest.bone), at = bone.getWorldPosition(V());
+    for (let i = 0; i < 11; i++) {
+      const side = (i % 5 - 2) * 9, back = i / 11, len = 44 + hash(i, 1, 2) * 22;
+      const f = part(G.cone(7, len, 4), { rot: [0.7 + back * 0.6, 0, -side * 0.022], color: i % 3 ? cfg.crest.color : '#8a5f38', jitter: 0.5 });
+      f.position.set(at.x + side, at.y + 26 - Math.abs(side) * 0.5, at.z - 45 + back * 45);
+      obj.add(f); obj.updateMatrixWorld(true); bone.attach(f);
+    }
+  }
   const holder = new THREE.Group(); holder.add(obj);
   obj.rotation.y = cfg.turn;
   const mixer = new THREE.AnimationMixer(obj);
@@ -726,25 +889,19 @@ async function ready(id) {
   let cur = null;
   const play = a => { if (a === cur) return; if (cur) { cur.fadeOut(0.3); a?.reset().fadeIn(0.3).play(); } else a?.reset().play(); cur = a; };
   play(idle || walk);
-  // birds with only a flying clip rest in a glide: the moment in the beat when the wings are flattest
-  let glide = null;
-  if (!idle && walk && cfg.glide) {
-    let best = 1e9;
-    for (let i = 0; i < 16; i++) {
-      const tt = (i / 16) * walk.getClip().duration;
-      walk.time = tt; mixer.update(0); holder.updateMatrixWorld(true);
-      const hgt = new THREE.Box3().setFromObject(obj, true).getSize(V()).y;
-      if (hgt < best) { best = hgt; glide = tt; }
-    }
-    walk.time = glide; mixer.update(0);
-  } else mixer.update(0.3);
+  const glide = !idle && walk ? cfg.glide ?? null : null; // birds with only a flying clip rest in a glide
+  if (glide != null) { walk.time = glide; mixer.update(0); } else mixer.update(0.3);
   // scale to about 1.3 units, stand on the ground, face +x (measured in the posed shape, not the bind pose)
-  holder.updateMatrixWorld(true);
-  const b = new THREE.Box3().setFromObject(obj, true), sz = b.getSize(V()), k = 1.3 / Math.max(sz.x, sz.y, sz.z);
-  obj.scale.multiplyScalar(k);
-  holder.updateMatrixWorld(true);
-  const b2 = new THREE.Box3().setFromObject(obj, true), c = b2.getCenter(V());
-  obj.position.set(-c.x, -b2.min.y + (id === 'eagle' ? 0.25 : 0), -c.z);
+  const fit = fits[id] ||= (() => {
+    holder.updateMatrixWorld(true);
+    const sz = new THREE.Box3().setFromObject(obj, true).getSize(V()), k = 1.3 / Math.max(sz.x, sz.y, sz.z);
+    obj.scale.multiplyScalar(k);
+    holder.updateMatrixWorld(true);
+    const b = new THREE.Box3().setFromObject(obj, true), c = b.getCenter(V());
+    return { scale: obj.scale.clone(), at: V(-c.x, -b.min.y + (cfg.file === 'eagle' ? 0.25 : 0), -c.z) };
+  })();
+  obj.scale.copy(fit.scale); obj.position.copy(fit.at);
+  holder.updateMatrixWorld(true); // so the next one to measure it sees the right size
   return {
     root: holder, readyMade: true,
     update(t, dt, moving) {
@@ -756,6 +913,11 @@ async function ready(id) {
 }
 
 // ---------- public ----------
+// Reads the ready-made models early, one at a time in quiet moments, so landing somewhere does not have to wait for them.
+export async function preload() {
+  if (navigator.connection?.saveData) return;
+  for (const id of ['wolf', 'fox', 'eagle']) { await quiet(4000); await ready(id).catch(() => {}); }
+}
 export const HAS_READY = id => id in READY;
 // Make a fresh animal model: { root, update(time, dt, moving) }. Async because ready-made models load from a file.
 export async function makeAnimal(id) {
@@ -773,11 +935,34 @@ export async function makeAnimal(id) {
 }
 
 // Snapshot pictures of each animal (for cards), drawn once by one shared hidden renderer.
-let snapR = null;
+let snapR = null, line = Promise.resolve(); // one picture at a time, in quiet moments
 const snaps = {};
+// The picture just drawn, as an image address. toDataURL() would freeze the page until the graphics card is done; this asks and comes back later.
+async function photo(gl, size) {
+  const buf = gl.createBuffer(), px = new Uint8ClampedArray(size * size * 4), out = new ImageData(size, size), row = size * 4;
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buf);
+  gl.bufferData(gl.PIXEL_PACK_BUFFER, px.length, gl.STREAM_READ);
+  gl.readPixels(0, 0, size, size, gl.RGBA, gl.UNSIGNED_BYTE, 0);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+  const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  gl.flush();
+  for (let s = gl.TIMEOUT_EXPIRED; s === gl.TIMEOUT_EXPIRED;) { await new Promise(r => setTimeout(r, 8)); s = gl.clientWaitSync(done, 0, 0); if (s === gl.WAIT_FAILED) throw new Error('No picture'); }
+  gl.deleteSync(done);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buf);
+  gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, px);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.deleteBuffer(buf);
+  for (let y = 0; y < size; y++) for (let x = 0; x < row; x += 4) { // upside down, and see-through edges are stored darker
+    const i = (size - 1 - y) * row + x, o = y * row + x, a = px[i + 3], k = a ? 255 / a : 0;
+    out.data[o] = px[i] * k; out.data[o + 1] = px[i + 1] * k; out.data[o + 2] = px[i + 2] * k; out.data[o + 3] = a;
+  }
+  const cv = document.createElement('canvas'); cv.width = cv.height = size;
+  cv.getContext('2d', { willReadFrequently: true }).putImageData(out, 0, 0);
+  return new Promise((ok, no) => cv.toBlob(b => (b ? ok(URL.createObjectURL(b)) : no(new Error('No picture')))));
+}
 export function snapshot(id, { size = 200, yaw = -0.55 } = {}) {
-  return snaps[id + size] ||= (async () => {
-    snapR ||= new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  if (snaps[id + size]) return snaps[id + size];
+  const job = snaps[id + size] = line.then(() => quiet()).then(async () => {
+    snapR ||= new THREE.WebGLRenderer({ antialias: true, alpha: true });
     snapR.setSize(size, size, false);
     snapR.setPixelRatio(1);
     const sc = new THREE.Scene();
@@ -789,9 +974,12 @@ export function snapshot(id, { size = 200, yaw = -0.55 } = {}) {
     const b = new THREE.Box3().setFromObject(a.root), c = b.getCenter(V()), r = b.getSize(V()).length() * 0.5;
     cam.position.set(c.x + S(-yaw) * r * 3.6, c.y + r * 1.2, c.z + C(yaw) * r * 3.6);
     cam.lookAt(c);
+    await snapR.compileAsync(sc, cam);
     snapR.render(sc, cam);
-    return snapR.domElement.toDataURL();
-  })();
+    return photo(snapR.getContext(), size);
+  });
+  line = job.catch(() => {});
+  return job;
 }
 
 export function addLights(scene, shadows = true) {

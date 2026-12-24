@@ -6,11 +6,16 @@ import { AREAS, findArea, loadWorld, flag } from './areas.js';
 import { SPECIES, HABITATS, DIETS, SORTS, whoLives, search, searchAreas, refine } from './species.js';
 import { foundCount, onProgress } from './progress.js';
 import { createGuide } from './guide.js';
+import { createPanda } from './panda.js';
+import { createClock, shortTime, longTime } from './clock.js';
+import { preload } from './lowpoly.js';
+import { quiet } from './smooth.js';
 import { $, esc, calm, addCards, refreshCards } from './ui.js';
 
 const PAGE = 12; // cards shown at a time in the list
 const FAR = 4.1; // camera distance in space
 const stage = $('#earth'), visit = $('#visit'), panel = $('#panel'), tray = $('#tray'), tip = $('#tip');
+const wait = ms => new Promise(r => setTimeout(r, ms));
 const plural = n => `${n} animal${n === 1 ? '' : 's'}`;
 const countIn = area => SPECIES.filter(a => a.home.areas.includes(area.key)).length, hasAnimals = area => countIn(area) > 0;
 
@@ -29,6 +34,31 @@ function guideStep() {
   else guide.show('land', { act: () => goArea(findArea('kenya')) });
 }
 
+// ---------- the red panda in the corner ----------
+let chatting = false;
+const panda = createPanda(stage, {
+  // The panda takes you somewhere. From another place you see the Earth again first, so it feels like a trip.
+  async go(key, hab) {
+    const area = findArea(key), to = { area, hab: habitatsOf(area).includes(hab) ? hab : firstHab(area) };
+    if (visiting() && at.area === area && at.hab === to.hab) return;
+    if (visiting() && at.area !== area && land) { go(null, { push: false, focus: false }); await wait(1300); }
+    await go(to, { focus: false });
+    await wait(500);
+  },
+  onOpen(on) { chatting = on; if (!visiting()) makeRoom(); },
+});
+// Moves the Earth aside for the list or the chat. (On wide screens the chat has its own room, see earth.css.)
+function makeRoom() {
+  const wide = innerWidth > 720;
+  P?.shiftView(...(at ? (wide ? [200, 0] : [0, stage.clientHeight * 0.28]) : chatting && !wide ? [0, stage.clientHeight * 0.3] : chatting && innerWidth < 1000 ? [-200, 0] : [0, 0]));
+}
+
+// ---------- the clock: your own time, or the time in the place you point at or visit ----------
+const clock = createClock($('#clock'));
+const tellTime = () => clock.show((visiting() ? at.area : pointed?.area) || null);
+const placeTime = () => { if (visiting()) $('#vTime').textContent = at.area ? longTime(at.area) : ''; };
+setInterval(placeTime, 5000);
+
 // ---------- address ----------
 const toUrl = s => {
   if (!s) return './';
@@ -39,19 +69,21 @@ const toUrl = s => {
 function fromUrl() {
   const q = new URLSearchParams(location.search), area = findArea(q.get('place')), hab = q.get('hab');
   if (q.has('list')) return { list: true, q: q.get('q') || '' };
-  if (area) return { area, hab: habitatsOf(area).includes(hab) ? hab : habitatsOf(area)[0] };
+  if (area) return { area, hab: habitatsOf(area).includes(hab) ? hab : firstHab(area) };
   return hab === 'sky' ? { area: null, hab } : null;
 }
 const remember = () => { try { sessionStorage.setItem('terradex:back', toUrl(at)); sessionStorage.setItem('terradex:backName', at?.area?.name || ''); } catch { /* private mode */ } };
 // What you can look at in an area: sea areas have water, land areas have land and maybe birds.
 const habitatsOf = area => (!area ? ['sky'] : area.sea ? ['water'] : ['land', ...(whoLives('sky', area).length ? ['sky'] : [])]);
+// Where you arrive first: on the land, unless only the sky has animals.
+const firstHab = area => { const habs = habitatsOf(area); return habs.find(k => whoLives(k, area).length) || habs[0]; };
 
 // ---------- going places ----------
 async function go(next, { push = true, focus = true, instant = calm } = {}) {
   const was = visiting(), from = at, my = ++trip;
   at = next; filters = {}; shown = PAGE; page = 0; listOpen = false;
   if (push) history.pushState(null, '', toUrl(at));
-  remember(); hideTip(); point(null);
+  remember(); hideTip(); point(null); tellTime();
   if (!at?.list) $('#search').value = ''; else if ($('#search').value !== at.q) $('#search').value = at.q;
   document.body.classList.toggle('away', !!at);
   if (at) render();
@@ -60,7 +92,7 @@ async function go(next, { push = true, focus = true, instant = calm } = {}) {
   if (!visiting()) { // in space, maybe with the list open
     document.body.classList.remove('visiting'); visit.inert = true;
     P?.pause(false);
-    P?.shiftView(...(!at ? [0, 0] : innerWidth > 720 ? [200, 0] : [0, stage.clientHeight * 0.28]));
+    makeRoom();
     if (P && was) { P.setSpin(false); fly(from.area ? { lat: Math.max(-30, Math.min(35, from.area.lat)), lon: from.area.lon } : null, FAR); }
     P?.setSpin(!calm && !at);
     if (at && focus) $('#pTitle').focus({ preventScroll: true });
@@ -68,7 +100,8 @@ async function go(next, { push = true, focus = true, instant = calm } = {}) {
     return;
   }
   if (!land) { document.body.classList.add('visiting'); return; } // no 3D: the list panel shows the animals
-  const ready = [land.setPlace(at.hab === 'sky' ? 'sky' : at.area.scene, at.hab), showAnimals()];
+  land.setPlace(at.hab === 'sky' ? 'sky' : at.area.scene, at.hab);
+  const ready = [land.prepare(), showAnimals()];
   if (!was && !instant && P) { // fly down, then fade into the place
     P.setSpin(false);
     const c = toLatLon(P.camera.position), to = at.area || c;
@@ -76,6 +109,8 @@ async function go(next, { push = true, focus = true, instant = calm } = {}) {
     await new Promise(r => setTimeout(r, 620));
     if (my !== trip) return;
   }
+  if (!instant) await ready[0]; // a direct link goes straight there
+  if (my !== trip) return;
   land.run(true); visit.inert = false;
   document.body.classList.add('visiting');
   if (focus) $('#vTitle').focus({ preventScroll: true });
@@ -101,6 +136,7 @@ function render() {
   if (at.list) return;
   $('#vTitle').innerHTML = flag(at.area?.code) + esc(name);
   $('#vSub').textContent = base.length ? `${plural(base.length)} ${at.hab === 'water' ? 'in the water' : at.hab === 'sky' ? 'in the sky' : 'on the land'}. Tap one to meet it.` : at.area ? 'No animals here yet. These are the nearest ones.' : '';
+  placeTime();
   const habs = habitatsOf(at.area);
   $('#habs').innerHTML = habs.length < 2 ? '' : habs.map(k => `<button class="chip${k === at.hab ? ' on' : ''}" data-hab="${k}" aria-pressed="${k === at.hab}">${HABITATS[k].icon} ${HABITATS[k].name} <small>${whoLives(k, at.area).length}</small></button>`).join('');
   renderTray(base);
@@ -170,7 +206,7 @@ $('#prevSet').addEventListener('click', () => turnPage(-1));
 $('#nextSet').addEventListener('click', () => turnPage(1));
 $('#listBtn').addEventListener('click', () => { listOpen = !listOpen; showPanel(); if (listOpen) $('#pTitle').focus({ preventScroll: true }); });
 for (const [type, id] of [['pointerover', 1], ['focusin', 1], ['pointerout', 0], ['focusout', 0]]) $('#picks').addEventListener(type, e => { const c = e.target.closest('.acard'); if (c) land?.point(id ? c.dataset.id : null); });
-const goArea = (area, opts) => go({ area, hab: whoLives('land', area).length || area.sea || !hasAnimals(area) ? habitatsOf(area)[0] : habitatsOf(area).at(-1) }, opts);
+const goArea = (area, opts) => go({ area, hab: firstHab(area) }, opts);
 
 // ---------- search ----------
 let typing;
@@ -193,7 +229,7 @@ addEventListener('popstate', () => go(fromUrl(), { push: false }));
 
 const about = $('#about');
 $('#aboutBtn').addEventListener('click', () => about.showModal());
-$('#tourBtn').addEventListener('click', () => { about.close(); guide.start(); if (at) go(null); else guideStep(); });
+$('#tourBtn').addEventListener('click', () => { about.close(); panda.close(); guide.start(); if (at) go(null); else guideStep(); });
 about.addEventListener('click', e => { if (e.target === about || e.target.closest('[data-close]')) about.close(); });
 
 const countFound = () => { $('#found').textContent = `✓ ${foundCount()}/${SPECIES.length}`; refreshCards(); };
@@ -205,7 +241,7 @@ const meet = a => { location.href = `animal.html?id=${encodeURIComponent(a.id)}`
 
 // ---------- the Earth ----------
 let pointed = null; // { area } or { sky: true } under the mouse
-function point(p) { pointed = p; P?.highlightArea(p?.area?.index ?? -1, !!p?.sky); }
+function point(p) { pointed = p; P?.highlightArea(p?.area?.index ?? -1, !!p?.sky); tellTime(); panda.say(at || !p ? null : p.sky ? 'sky' : p.area); }
 
 function startEarth() {
   P = createPlanet(stage, { start: { lat: 12, lon: 15 }, autoRotate: !calm, map: world });
@@ -223,7 +259,11 @@ function startEarth() {
   P.canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
   P.canvas.addEventListener('pointerup', e => {
     const from = down; down = null;
-    if (!from || Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 6) return;
+    if (!from) return;
+    if (Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 6) { // turned: a finger cannot point, so the panda talks about the middle of the Earth
+      if (e.pointerType !== 'mouse') setTimeout(() => { if (at || down) return; const c = toLatLon(P.camera.position); panda.say(world.areaAt(c.lat, c.lon), 5000); }, 350);
+      return;
+    }
     const h = P.pick(e.clientX, e.clientY), area = areaOf(h);
     if (area) goArea(area); else if (h?.kind === 'sky') go({ area: null, hab: 'sky' });
   });
@@ -243,7 +283,7 @@ function startEarth() {
   const GAP = 54; // pixels between dots
   let tick = 0, seen = '';
   function thinOut() {
-    const c = P.camera.position, key = `${c.x.toFixed(2)},${c.y.toFixed(2)},${c.z.toFixed(2)},${stage.clientWidth}`;
+    const c = P.camera.position, key = `${c.x.toFixed(2)},${c.y.toFixed(2)},${c.z.toFixed(2)},${P.view.w}`;
     if (key === seen) return;
     seen = key;
     const eye = c.clone().normalize(), edge = Math.max(0.38, 1 / c.length() + 0.12), taken = [], zoomed = c.length() < 2.6;
@@ -259,7 +299,7 @@ function startEarth() {
 
   // Only one name at a time: the area you point at, or else the one in the middle of the Earth.
   const here = $('#here'), put = (el, x, y) => { el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`; };
-  let label = '';
+  let label = '', labelAt = 0, half = 0;
   P.onFrame(() => {
     if (visiting()) return;
     const eye = P.camera.position.clone().normalize(), c = toLatLon(eye), edge = Math.max(0.38, 1 / P.camera.position.length() + 0.12);
@@ -270,16 +310,17 @@ function startEarth() {
       if (on) { const s = P.toScreen(pos.clone().multiplyScalar(1.03)); put(b, s.x, s.y); b.style.opacity = Math.min(1, (f - edge) * 6); }
     }
     const area = pointed?.area || (pointed?.sky ? null : world.areaAt(c.lat, c.lon));
-    const key = pointed?.sky ? 'sky' : area?.id || '';
-    if (key !== label) {
-      label = key;
-      const n = pointed?.sky ? whoLives('sky').length : area ? countIn(area) : 0;
-      here.innerHTML = key ? `${pointed?.sky ? '' : flag(area.code)}<span>${pointed?.sky ? 'The sky' : esc(area.name)}<small>${n ? plural(n) : 'coming soon'}</small></span>` : '';
+    const key = pointed?.sky ? 'sky' : area?.id || '', minute = Math.floor(Date.now() / 60000);
+    if (key !== label || minute !== labelAt) {
+      label = key; labelAt = minute;
+      const time = area ? shortTime(area) : '', n = pointed?.sky ? whoLives('sky').length : area ? countIn(area) : 0;
+      here.innerHTML = key ? `${pointed?.sky ? '' : flag(area.code)}<span>${pointed?.sky ? 'The sky' : esc(area.name)}<small>${n ? plural(n) : 'coming soon'}${time ? ` · ${time}` : ''}</small></span>` : '';
+      half = here.offsetWidth / 2 + 8; // measured only when the text changes: measuring every frame is slow
     }
     let v;
     if (pointed?.sky) v = P.camera.up.clone().sub(eye.clone().multiplyScalar(P.camera.up.dot(eye))).setLength(1.02); // on the top edge
     else if (area) { v = latLon(area.lat, area.lon); if (v.dot(eye) < 0.45) v = pointed?.spot?.clone() || eye.clone(); }
-    if (v) { const s = P.toScreen(v), half = here.offsetWidth / 2 + 8; put(here, Math.min(stage.clientWidth - half, Math.max(half, s.x)), Math.max(30, s.y - (pointed?.sky ? 0 : 36))); }
+    if (v) { const s = P.toScreen(v); put(here, Math.min(P.view.w - half, Math.max(half, s.x)), Math.max(30, s.y - (pointed?.sky ? 0 : 36))); }
   });
 }
 
@@ -298,4 +339,5 @@ requestAnimationFrame(() => requestAnimationFrame(async () => {
   const start = fromUrl() || (P ? null : { list: true, q: '' });
   guide.welcome();
   if (start) go(start, { push: false, focus: false, instant: true }); else guideStep();
+  if (land) { await quiet(4000); await preload(); if (!visiting()) await land.warmUp(); } // get ready for the first landing
 }));

@@ -56,6 +56,9 @@ export const isCountry = key => /^[A-Z]{2}$/.test(key);
 // A country's flag ("KE" -> the flag of Kenya) as an emoji, drawn by the flag font in assets/fonts/. Seas have none.
 export const flag = code => (isCountry(code || '') ? `<span class="flag" aria-hidden="true">${String.fromCodePoint(...[...code].map(c => 0x1f1a5 + c.charCodeAt(0)))}</span>` : '');
 
+// The name inside a sentence: "in Kenya", but "in the Philippines" and "in the Caribbean Sea".
+export const withThe = name => (/^(Philippines|Netherlands|Maldives|Bahamas|Seychelles|Gambia|United |Central African|Republic of|DR Congo|Isle of)/.test(name) || / (Islands|Republic|Territory)$/.test(name) || AREAS.some(a => a.sea && a.name === name) ? `the ${name}` : name);
+
 // Loads the map and returns what the Earth needs to build itself from it.
 export async function loadWorld() {
   const c = await loadCountries();

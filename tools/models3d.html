@@ -1,6 +1,6 @@
 <!DOCTYPE html><html><head><meta charset="utf-8">
 <script type="importmap">{"imports":{"three":"../vendor/three/build/three.module.min.js","three/addons/":"../vendor/three/examples/jsm/"}}</script></head>
-<!-- Dev page: every 3D animal model at once. ?ids=lion,zebra  ?yaw=1.2  ?move -->
+<!-- Dev page: every 3D animal model at once. ?ids=lion,zebra  ?yaw=1.2  ?high=-4 (look from below)  ?move -->
 <body style="margin:0;background:linear-gradient(#9fd3f0,#eaf5e4)"><canvas id="c" style="width:100vw;height:100vh;display:block"></canvas><script type="module">
 import * as THREE from 'three';
 import { makeAnimal, addLights } from '../js/lowpoly.js';
@@ -13,7 +13,7 @@ r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true;
 const s = new THREE.Scene(); addLights(s, false);
 const cols = Math.min(ids.length, 7), rows = Math.ceil(ids.length / cols);
 const cam = new THREE.OrthographicCamera(-cols * 0.8, cols * 0.8, rows * 0.8, -rows * 0.8, 0.1, 100);
-cam.position.set(S(yaw) * 10, 4, C(yaw) * 10); cam.lookAt(0, 0, 0);
+cam.position.set(S(yaw) * 10, +(new URLSearchParams(location.search).get('high') ?? 4), C(yaw) * 10); cam.lookAt(0, 0, 0);
 function S(a){return Math.sin(a)} function C(a){return Math.cos(a)}
 const asp = innerWidth / innerHeight, hh = Math.max(rows * 0.85, cols * 0.85 / asp); cam.left = -hh*asp; cam.right = hh*asp; cam.top = hh; cam.bottom = -hh; cam.updateProjectionMatrix();
 const list = [], errs = [];

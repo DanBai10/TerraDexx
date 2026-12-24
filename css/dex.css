@@ -19,7 +19,6 @@
 .dex .none { border: 2px dashed var(--line); border-radius: 12px; padding: 24px; text-align: center; color: var(--soft); }
 .fills-in > * { animation: fill-in 1.4s ease-out both; }
 @keyframes fill-in { 0%, 25% { filter: brightness(0); transform: scale(0.9); } 60% { filter: brightness(1.8); transform: scale(1.06); } 100% { filter: none; transform: none; } }
-.bar-one { display: flex; justify-content: center; }
 
 /* the gadget: a screen with one animal, and the numbered list */
 .gadget { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); background: linear-gradient(#6fb56e, #4f9a5a); border-radius: 26px; padding: 18px; gap: 18px; box-shadow: inset 0 -7px 0 #33703f, inset 0 3px 0 #a5dba0, 0 14px 40px #0008; }
@@ -28,16 +27,19 @@
 .lights i:first-child { width: 28px; height: 28px; margin: -7px 4px -8px 0; background: radial-gradient(circle at 35% 30%, #d9f4ff, var(--ocean) 55%); border: 3px solid #eef5ff; }
 .lights i:last-child { background: var(--coral); }
 .screen, .rows { background: #0d1c30; border: 5px solid #17324a; border-radius: 16px; }
-.screen { padding: 16px; }
+/* The room for text fits the longest animal, so the gadget keeps its size when you pick another one. Check with new animals. */
+.screen { --pics: clamp(170px, 24vw, 250px); --words: 360px; --credit: 18px; display: flex; flex-direction: column; min-height: calc(var(--pics) + var(--words)); padding: 16px; }
 .screen h2 { font-family: var(--px); font-size: clamp(13px, 1.7vw, 18px); line-height: 1.5; margin: 2px 0 0; color: var(--sun); }
 .screen p { margin: 2px 0; color: var(--soft); }
 .screen .sci { font-style: italic; color: var(--muted); }
 .screen .no { font-weight: 800; margin-top: 12px; }
-.screen .btn { margin-top: 14px; }
+.screen .btn { margin-top: auto; align-self: start; }
+.screen .credit { min-height: var(--credit); margin-top: 8px; }
 .g-pics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-.g-pics .pic { height: clamp(170px, 24vw, 250px); border-radius: 10px; background: radial-gradient(circle at 50% 60%, #bfe3f5, #6fb0d6 80%); }
+.g-pics .pic { height: var(--pics); border-radius: 10px; background: radial-gradient(circle at 50% 60%, #bfe3f5, #6fb0d6 80%); }
 .g-pics .shot { background: #050d18; }
-.screen dl { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 10px 0 0; }
+.g-pics .secret { font-family: var(--px); font-size: 44px; color: #4a6485; border: 2px dashed var(--line); }
+.screen dl { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 10px 0 14px; }
 .screen dl div { background: var(--panel); border-radius: 8px; padding: 6px 10px; }
 .screen dt { font-size: 12px; color: var(--muted); }
 .screen dd { margin: 0; font-weight: 700; font-size: 14px; }
@@ -54,11 +56,17 @@
 .rows b { flex: 1; }
 .rows .is-missing b { opacity: 0.75; }
 
+@media (max-width: 1240px) {
+  .screen { --words: 437px; --credit: 36px; }
+}
 @media (max-width: 720px) {
+  .screen { --pics: 150px; }
   .gadget { grid-template-columns: 1fr; padding: 14px; border-radius: 20px; }
   .g-right { min-height: 0; }
   .rows { position: relative; max-height: 420px; }
   .g-pics { grid-template-columns: 1fr 1fr; }
-  .g-pics .pic { height: 150px; }
   .g-pics .pic:only-child { grid-column: 1 / -1; }
+}
+@media (max-width: 389px) {
+  .screen { --words: 480px; }
 }

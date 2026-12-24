@@ -23,21 +23,30 @@ export function createReveal(stage, { onReveal, onProgress } = {}) {
     low = document.createElement('canvas');
     low.width = LW; low.height = LH;
     const c = low.getContext('2d');
-    const horizon = Math.round(LH * 0.62);
-    const sky = ['#7fcbea', '#9fd8ee', '#c1e5ee', '#e2efe6'];
+    const swim = animal.gait === 'swim', fly = animal.gait === 'fly'; // in the sea, in the sky, or on land
+    const horizon = fly ? LH : Math.round(LH * (swim ? 0.8 : 0.62));
+    const sky = swim ? ['#4fc3e8', '#38a9dc', '#2a8fca', '#2178b3'] : fly ? ['#6fc0ec', '#8dd0f1', '#aedff5', '#d3eef9'] : ['#7fcbea', '#9fd8ee', '#c1e5ee', '#e2efe6'];
     const band = Math.ceil(horizon / sky.length);
     sky.forEach((col, i) => { c.fillStyle = col; c.fillRect(0, i * band, LW, band); });
-    const [far, near, dots] = { ice: ['#c9dcea', '#eef4f8', '#d3e0ea'], sand: ['#c98a5a', '#d9814a', '#c46f3b'] }[animal.ground] || ['#a9c07a', '#d9c068', '#cbb058'];
-    c.fillStyle = far; c.fillRect(0, horizon - 3, LW, 3);
+    if (fly) for (const [x, y, w] of [[0.06, 0.24, 20], [0.68, 0.5, 24], [0.1, 0.8, 26], [0.74, 0.88, 18]]) { // clouds
+      const X = Math.round(LW * x), Y = Math.round(LH * y);
+      c.fillStyle = '#ffffff'; c.fillRect(X, Y, w, 4); c.fillRect(X + 4, Y - 3, w - 10, 3);
+      c.fillStyle = '#dcecf6'; c.fillRect(X, Y + 3, w, 1);
+    }
+    const [far, near, dots] = swim ? ['#c9b98a', '#e3d3a0', '#cfbd88'] : { ice: ['#c9dcea', '#eef4f8', '#d3e0ea'], sand: ['#c98a5a', '#d9814a', '#c46f3b'] }[animal.ground] || ['#a9c07a', '#d9c068', '#cbb058'];
+    if (!fly) { c.fillStyle = far; c.fillRect(0, horizon - 3, LW, 3); }
     c.fillStyle = near; c.fillRect(0, horizon, LW, LH - horizon);
     c.fillStyle = dots;
     for (let i = 0; i < LW * 2; i++) c.fillRect((i * 37) % LW, horizon + ((i * 13) % (LH - horizon)), 2, 1);
-    c.fillStyle = '#ffe27a'; c.fillRect(LW - 16, 5, 8, 8); c.fillRect(LW - 17, 7, 10, 4); c.fillRect(LW - 14, 4, 4, 10);
+    if (swim) { // seaweed and bubbles
+      c.fillStyle = '#3f9a63'; for (const [x, t] of [[0.05, 22], [0.1, 14], [0.9, 18], [0.95, 26]]) for (let k = 0; k < t; k++) c.fillRect(Math.round(LW * x + Math.sin(k / 3) * 1.5), horizon + 2 - k, 2, 1);
+      c.fillStyle = '#bfeaf8'; for (const [x, y, s] of [[0.14, 0.3, 2], [0.18, 0.18, 3], [0.84, 0.38, 2], [0.8, 0.14, 2], [0.88, 0.22, 3]]) c.fillRect(Math.round(LW * x), Math.round(LH * y), s, s);
+    } else { c.fillStyle = '#ffe27a'; c.fillRect(LW - 16, 5, 8, 8); c.fillRect(LW - 17, 7, 10, 4); c.fillRect(LW - 14, 4, 4, 10); }
     const feet = Math.round(LH * 0.88);
     const x = Math.round(LW / 2 - (b.x0 + b.w / 2));
     c.fillStyle = 'rgba(40,30,10,0.25)';
-    c.fillRect(Math.round(LW / 2 - b.w * 0.32), feet - 1, Math.round(b.w * 0.64), 3);
-    blit(c, spr, x, feet - spr.height + 1);
+    if (!swim && !fly) c.fillRect(Math.round(LW / 2 - b.w * 0.32), feet - 1, Math.round(b.w * 0.64), 3);
+    blit(c, spr, x, swim || fly ? Math.round(LH * (swim ? 0.46 : 0.52) - b.y0 - b.h / 2) : feet - spr.height + 1);
     cols = Math.ceil(LW / 2); rows = Math.ceil(LH / 2);
   }
 

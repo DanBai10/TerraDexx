@@ -737,14 +737,96 @@ export const LAND = [
       },
     },
   },
-];
-
-// Categories shown in the explorer. Only land is built so far.
-export const CATEGORIES = [
-  { id: 'land', name: 'Land', ready: true },
-  { id: 'water', name: 'Water', ready: false },
-  { id: 'sky', name: 'Sky', ready: false },
-  { id: 'creepers', name: 'Creepy Crawlies', ready: false },
+  {
+    id: 'tiger',
+    name: 'Tiger',
+    sci: 'Panthera tigris',
+    status: 'Endangered', statusCode: 'EN',
+    wiki: 'Tiger',
+    accent: '#ee8c2e',
+    tagline: 'The striped cat that loves to swim',
+    heightM: 0.95, heightLabel: '80–110 cm at the shoulder',
+    stats: {
+      weight: '75–300 kg', length: 'about 1.4–2.8 m, plus the tail', speed: 'about 56 km/h in a short sprint', lifespan: '10–15 years (wild)',
+      diet: 'Carnivore',
+    },
+    bars: { speed: 56, weight: 190, lifespan: 13 },
+    eats: 'Mostly deer and wild pigs, sometimes wild cattle and smaller animals.',
+    habitat: 'Forests, swamps and tall grass in parts of Asia, from the hot jungles of Malaysia to the snowy forests of Russia.',
+    about: 'Tigers are among the largest cats in the world. Their stripes help them hide in tall grass and between trees. Tigers need big, quiet forests, and people have cut down many of them. Some tigers are also caught by poachers. Rangers now look after tigers, and in some places their numbers are growing.',
+    facts: [
+      'Every tiger has its own stripes, like a fingerprint.',
+      'Tigers like water and are strong swimmers.',
+      'There is a white spot on the back of each ear.',
+    ],
+    gait: 'walk', speed: 0.2,
+    sprite: {
+      w: 66, h: 42,
+      draw(g, t) {
+        const O = '#ee8c2e', D = shade(O, -0.24), W = '#fbf3e2', K = '#2b1a12', b = t.bob;
+        g.path([[17, 21], [10, 26], [5, 23], [4, 17 + t.tail]], 1.6, 1.5, O);
+        for (const [x, y] of [[13, 24], [8, 25], [5, 21]]) g.rect(x, y - 1, 1, 4, K, { on: O });
+        g.circle(4, 16 + t.tail, 1.6, K);
+        const lc = { bx: 20, fx: 41, hy: 25, fy: 40, r: 3.3, col: O, farCol: D, foot: W };
+        legs(g, t, lc, false);
+        g.ellipse(31, 21, 17, 7.8, O); g.ellipse(40, 20, 8, 7.4, O);
+        g.ellipse(31, 27, 13, 3, W, { on: O });
+        legs(g, t, lc, true);
+        for (const [x, y, n] of [[17, 15, 8], [21, 13, 10], [25, 13, 9], [29, 13, 11], [33, 13, 9], [37, 13, 10], [41, 13, 8]]) g.path([[x, y], [x + 1, y + n * 0.5], [x - 0.5, y + n]], 0.9, 0.5, K, { on: O });
+        for (const [x, y] of [[19, 31], [20, 35], [40, 31], [41, 35]]) g.rect(x - 2, y, 4, 1, K, { on: O });
+        g.circle(46, 7.5 + b, 2.4, K); g.circle(53, 7 + b, 2, K); g.circle(46.3, 8 + b, 1.2, W);
+        g.circle(50, 14.5 + b, 7.6, O);
+        g.ellipse(47, 18 + b, 3.4, 3.2, W, { on: O });
+        g.ellipse(56, 18.5 + b, 3.6, 2.9, W);
+        g.ellipse(52.5, 11 + b, 2, 1.2, W, { on: O });
+        g.rect(48, 7 + b, 1, 3, K, { on: O }); g.rect(50, 7 + b, 1, 3, K, { on: O }); g.rect(43, 13 + b, 3, 1, K, { on: O }); g.rect(43, 16 + b, 3, 1, K, { on: O });
+        g.rect(57, 16 + b, 2, 1, '#e08a86'); g.rect(56, 20 + b, 2, 1, '#8a5a3a');
+        eye(g, 53, 13 + b, t, '#1b120c', D);
+      },
+    },
+  },
+  {
+    id: 'polarbear', ground: 'ice',
+    name: 'Polar Bear',
+    sci: 'Ursus maritimus',
+    status: 'Vulnerable', statusCode: 'VU',
+    wiki: 'Polar bear',
+    accent: '#8fb3c9',
+    tagline: 'The white giant of the Arctic ice',
+    heightM: 1.45, heightLabel: '1.3–1.6 m at the shoulder',
+    stats: {
+      weight: '150–800 kg', length: '1.8–2.5 m', speed: 'about 40 km/h in a short run', lifespan: 'often 15–18 years, some reach 30',
+      diet: 'Carnivore',
+    },
+    bars: { speed: 40, weight: 450, lifespan: 17 },
+    eats: 'Mostly seals, above all ringed seals.',
+    habitat: 'Sea ice, islands and coasts around the Arctic Ocean.',
+    about: 'Polar bears are among the largest bears in the world. A big male can weigh as much as ten people. They walk far over the frozen sea to look for seals. Mothers dig a den in the snow, where they usually have two cubs. Polar bears need the sea ice to find food, and it is melting as the Earth gets warmer.',
+    facts: [
+      'Its skin is black under the fur.',
+      'The hairs are clear, not white. They only look white.',
+      'It has fur under its paws, which helps it walk on ice.',
+      'It swims very well and paddles with its big front paws.',
+    ],
+    gait: 'walk', speed: 0.13,
+    sprite: {
+      w: 68, h: 44,
+      draw(g, t) {
+        const W = '#f3efe2', D = shade(W, -0.16), S1 = '#dcd6c4', K = '#26282c', b = t.bob;
+        g.circle(10, 20, 2, W);
+        const lc = { bx: 19, fx: 40, hy: 27, fy: 42, r: 4.6, col: W, farCol: D, foot: S1, amp: 2.6 };
+        legs(g, t, lc, false);
+        g.ellipse(28, 21, 19, 10.5, W); g.ellipse(39, 20, 9, 8.6, W);
+        g.ellipse(28, 29, 14, 2.8, S1, { on: W });
+        legs(g, t, lc, true);
+        g.capsule(42, 18, 52, 13 + b, 6, W, 4.6);
+        g.circle(50, 7.5 + b, 1.9, W); g.circle(50, 7.8 + b, 0.9, '#b9b2a2');
+        g.circle(54, 12 + b, 5, W); g.capsule(56, 13.5 + b, 62, 15 + b, 3, W, 2.2);
+        g.rect(63, 13 + b, 2, 2, K); g.rect(59, 17 + b, 4, 1, '#8b8577');
+        eye(g, 57, 11 + b, t, K, D);
+      },
+    },
+  },
 ];
 
 // ---------- frames ----------

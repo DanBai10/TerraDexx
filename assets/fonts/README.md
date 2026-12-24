@@ -1,4 +1,13 @@
-# Flag font
+# Fonts
+
+## Letters
+
+`css/fonts.css` uses these files, so visitors' browsers do not have to ask Google for them. The `-ext` files hold less common letters and only load when a page needs them.
+
+- `Nunito*.woff2`: [Nunito](https://github.com/googlefonts/nunito), SIL Open Font License 1.1 (`Nunito-OFL.txt`)
+- `PressStart2P*.woff2`: [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P), SIL Open Font License 1.1 (`PressStart2P-OFL.txt`)
+
+## Flags
 
 `TwemojiCountryFlags.woff2` (78 KB) draws the country flags. Windows has no flag emoji of its own, so without it a flag shows as two letters.
 

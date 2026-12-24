@@ -1,5 +1,4 @@
 // Saved progress (in this browser): which animals were revealed, which quiz stars were won and the best quiz scores.
-// Same storage as the classic savanna page, so both show the same progress.
 const KEY = 'terradex:progress:v1';
 const listeners = new Set();
 let data = { revealed: [], quiz: {}, best: {} };
@@ -11,7 +10,7 @@ export const isFound = id => data.revealed.includes(id);
 export const hasStar = id => !!data.quiz[id];
 export const foundCount = () => data.revealed.length;
 export const starCount = () => Object.values(data.quiz).filter(Boolean).length;
-export const onProgress = fn => { listeners.add(fn); };
+export const onProgress = fn => { listeners.add(fn); return () => { listeners.delete(fn); }; };
 export const bestQuiz = id => data.best[id] || 0;
 export function saveQuiz(id, score) { if (score > bestQuiz(id)) { data.best[id] = score; save(); } }
 // Both return true the first time only.

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mapAt, PLACE_INDEX, OCEAN_INDEX } from './earth.js';
 import { makeAnimal, hash } from './lowpoly.js';
+import { keepSmooth } from './smooth.js';
 
 const D2R = Math.PI / 180;
 export const latLon = (lat, lon, r = 1) => new THREE.Vector3(Math.cos(lat * D2R) * Math.sin(lon * D2R) * r, Math.sin(lat * D2R) * r, Math.cos(lat * D2R) * Math.cos(lon * D2R) * r);
@@ -63,8 +64,8 @@ const TREES = { boreal: 0.4, jungle: 0.45, forest: 0.35, grass: 0.05, savanna: 0
 export function createPlanet(container, { start = { lat: 15, lon: 20 }, dist = 4.1, autoRotate = true, stars = true, controls: useControls = true, map = null } = {}) {
   // With a map (loadWorld() in areas.js) the Earth has real coastlines, countries with borders, and sea areas; without it, rough continents and oceans.
   const landAt = map ? map.landAt : roughLand;
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  const smooth = keepSmooth(renderer);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   const canvas = renderer.domElement;
@@ -116,11 +117,12 @@ export function createPlanet(container, { start = { lat: 15, lon: 20 }, dist = 4
         if (far > 1.0 && me > 0.5 && ((a > 0.5 && a != me) || (b > 0.5 && b != me) || (c > 0.5 && c != me) || (e > 0.5 && e != me))) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), 0.62);`);
     };
   };
-  const glowPatch = (mat, uni) => {
+  const glowPatch = (mat, uni, bend = '') => { // bend: extra code that moves the corners
+    mat.customProgramCacheKey = () => `glow${bend}`;
     mat.onBeforeCompile = sh => {
       sh.uniforms.uTime = uniforms.uTime; sh.uniforms.uHi = uniforms[uni];
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aRegion;\nvarying float vRegion;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRegion = aRegion;');
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aRegion;\nvarying float vRegion;\nuniform float uTime;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRegion = aRegion;\n${bend}`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uHi;\nvarying float vRegion;')
         .replace('#include <color_fragment>', '#include <color_fragment>\nif (uHi > 0.0 && abs(vRegion - uHi) < 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.93, 0.62), 0.32 + 0.12 * sin(uTime * 5.0));');
     };
@@ -203,26 +205,17 @@ export function createPlanet(container, { start = { lat: 15, lon: 20 }, dist = 4
   const sea = (() => {
     const g = new THREE.IcosahedronGeometry(1.0, 18);
     const p = g.attributes.position, cnt = p.count, v = new THREE.Vector3();
-    const reg = new Float32Array(cnt), base = new Float32Array(cnt * 3);
+    const reg = new Float32Array(cnt);
     for (let i = 0; i < cnt; i += 3) {
       v.set(0, 0, 0); for (let k = 0; k < 3; k++) v.add(new THREE.Vector3().fromBufferAttribute(p, i + k));
       const { lat, lon } = toLatLon(v), L = landAt(lat, lon);
       for (let k = 0; k < 3; k++) reg[i + k] = !L.ocean ? 0 : map ? map.seaIndex(lat, lon) : OCEAN_INDEX[L.ocean];
     }
-    base.set(p.array);
     g.setAttribute('aRegion', new THREE.BufferAttribute(reg, 1));
     const mat = new THREE.MeshStandardMaterial({ color: '#3aa6df', transparent: true, opacity: 0.78, roughness: 0.18, metalness: 0.05, flatShading: true });
-    glowPatch(mat, 'uHiSea');
-    const mesh = new THREE.Mesh(g, mat);
-    mesh.userData.wave = t => {
-      for (let i = 0; i < cnt; i++) {
-        const x = base[i * 3], y = base[i * 3 + 1], z = base[i * 3 + 2];
-        const k = 1 + Math.sin(x * 23 + t * 1.3) * Math.cos(z * 19 + t) * 0.0025 + Math.sin(y * 29 + t * 1.7) * 0.0015;
-        p.setXYZ(i, x * k, y * k, z * k);
-      }
-      p.needsUpdate = true;
-    };
-    return mesh;
+    // the graphics card makes the waves
+    glowPatch(mat, 'uHiSea', 'transformed *= 1.0 + sin(position.x * 23.0 + uTime * 1.3) * cos(position.z * 19.0 + uTime) * 0.0025 + sin(position.y * 29.0 + uTime * 1.7) * 0.0015;');
+    return new THREE.Mesh(g, mat);
   })();
   world.add(sea);
 
@@ -309,7 +302,7 @@ export function createPlanet(container, { start = { lat: 15, lon: 20 }, dist = 4
   let controls = null;
   if (useControls) {
     controls = new OrbitControls(camera, canvas);
-    Object.assign(controls, { enableDamping: true, dampingFactor: 0.07, enablePan: false, minDistance: 1.35, maxDistance: 6, rotateSpeed: 0.55, zoomSpeed: 0.7, autoRotate, autoRotateSpeed: 0.55 });
+    Object.assign(controls, { enableDamping: true, dampingFactor: 0.07, enablePan: false, minDistance: 1.35, maxDistance: 6, rotateSpeed: 0.55, zoomSpeed: 0.7, autoRotate, autoRotateSpeed: 0.8 });
     let idle;
     controls.addEventListener('start', () => { controls.autoRotate = false; clearTimeout(idle); });
     controls.addEventListener('end', () => { clearTimeout(idle); idle = setTimeout(() => { if (api.spin) controls.autoRotate = true; }, 3500); });
@@ -387,6 +380,20 @@ export function createPlanet(container, { start = { lat: 15, lon: 20 }, dist = 4
 
   // ---------- picking & screen ----------
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const shell = new THREE.Sphere(new THREE.Vector3(), 1.09), spot = new THREE.Vector3(); // nothing on the ground is higher than this
+  // Where the ray meets the Earth: small steps down to the ground or the sea. Much faster than testing all 85,000 triangles.
+  function touch() {
+    if (!ray.ray.intersectSphere(shell, spot)) return null;
+    const dir = ray.ray.direction, STEP = 0.006;
+    for (let i = 0; i < 160; i++) {
+      const r = spot.length();
+      if (r > 1.095) return null; // out on the other side
+      const { lat, lon } = toLatLon(spot), L = landAt(lat, lon);
+      if (r <= (L.land ? 1 + terrain(lat, lon, L.land, spot.clone().normalize()).h : 1)) return { lat, lon, L, point: spot.clone() };
+      spot.addScaledVector(dir, STEP);
+    }
+    return null;
+  }
   function pick(cx, cy) {
     const r = canvas.getBoundingClientRect();
     ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
@@ -395,12 +402,8 @@ export function createPlanet(container, { start = { lat: 15, lon: 20 }, dist = 4
     const vis = actors.filter(a => a.holder.visible);
     const hitA = ray.intersectObjects(vis.map(a => a.holder), true)[0];
     if (hitA) { let o = hitA.object; while (o && !vis.some(a => a.holder === o)) o = o.parent; const act = vis.find(a => a.holder === o); if (act) return { kind: 'animal', act, a: act.a, hab: act.hab }; }
-    const hit = ray.intersectObject(ground)[0];
-    if (hit) {
-      const top = hit.point.length() < 1 ? ray.ray.intersectSphere(new THREE.Sphere(new THREE.Vector3(), 1), new THREE.Vector3()) : null; // you tap the water, not the sea floor
-      const { lat, lon } = toLatLon(top || hit.point), L = landAt(lat, lon);
-      return L.land ? { kind: 'land', place: L.land, lat, lon, point: hit.point } : { kind: 'water', place: L.ocean, lat, lon, point: hit.point };
-    }
+    const hit = touch();
+    if (hit) return { kind: hit.L.land ? 'land' : 'water', place: hit.L.land || hit.L.ocean, lat: hit.lat, lon: hit.lon, point: hit.point };
     if (ray.intersectObject(skyShell)[0]) return { kind: 'sky' };
     return null;
   }
@@ -420,9 +423,9 @@ export function createPlanet(container, { start = { lat: 15, lon: 20 }, dist = 4
   function highlightArea(index = -1, sky = false) { uniforms.uHiLand.value = uniforms.uHiSea.value = index; skyHi = sky; }
   let skyHi = false;
   const toScreen = v3 => {
-    const r = canvas.getBoundingClientRect(), p = v3.clone().project(camera);
+    const p = v3.clone().project(camera); // w and h are the size from the last frame: asking the page again for every dot is slow
     const camDir = camera.position.clone().normalize();
-    return { x: (p.x + 1) / 2 * r.width, y: (1 - p.y) / 2 * r.height, visible: v3.clone().normalize().dot(camDir) > 0.12 && p.z < 1 };
+    return { x: (p.x + 1) / 2 * w, y: (1 - p.y) / 2 * h, visible: v3.clone().normalize().dot(camDir) > 0.12 && p.z < 1 };
   };
   // animals on the side facing the camera
   const facing = () => { const c = camera.position.clone().normalize(); return actors.filter(a => a.show > 0.5 && a.holder.position.clone().normalize().dot(c) > 0.35); };
@@ -459,6 +462,7 @@ export function createPlanet(container, { start = { lat: 15, lon: 20 }, dist = 4
   }
   function loop(now) {
     raf = requestAnimationFrame(loop);
+    smooth(now - last);
     const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
     resize();
     uniforms.uTime.value = t;
@@ -469,7 +473,7 @@ export function createPlanet(container, { start = { lat: 15, lon: 20 }, dist = 4
       camera.position.copy(dir.multiplyScalar(fly.fd + (fly.d - fly.fd) * e));
       camera.lookAt(0, 0, 0);
       if (fly.t >= 1) { const r = fly.res; fly = null; if (controls) controls.enabled = !api.locked; r(); }
-    } else controls?.update();
+    } else controls?.update(dt);
     lightRig();
     // ease the habitat look
     const L = MODES[mode];
@@ -480,7 +484,6 @@ export function createPlanet(container, { start = { lat: 15, lon: 20 }, dist = 4
     clouds.visible = clouds.children[0].material.opacity > 0.04;
     clouds.rotation.y += dt * 0.012;
     atmo.material.uniforms.uPow.value = look.glow + (skyHi ? Math.sin(t * 5) * 0.15 : 0);
-    sea.userData.wave(t);
     if (bugs.visible) bugs.children.forEach(b => { const f = Math.sin(t * 14 + b.userData.ph) * 0.9; b.userData.l.rotation.y = f; b.userData.r.rotation.y = -f; b.position.copy(b.userData.base).multiplyScalar(1 + Math.sin(t * 2 + b.userData.ph) * 0.006); });
     for (const a of actors) moveActor(a, dt, t);
     renderer.render(scene, camera);

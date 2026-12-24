@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Real AI test — TerraDexx</title>
+  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/fonts.css">
+  <link rel="stylesheet" href="../css/earth.css">
+  <style>
+main { max-width: 1200px; margin: 0 auto; padding: 26px clamp(14px, 3vw, 40px) 60px; }
+h1 { font: 400 18px/1.6 var(--px); color: var(--sun); margin: 0; } h2 { font: 400 12px/1.6 var(--px); margin: 28px 0 8px; }
+.picks label { display: inline-flex; gap: 6px; margin: 0 14px 6px 0; font-weight: 700; } select { background: var(--panel); border: 2px solid var(--line); border-radius: 8px; padding: 8px; }
+.wide { overflow-x: auto; } table { border-collapse: collapse; width: 100%; } th, td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--line); } th { color: var(--sun); }
+.good { color: #9fdc9d; } .bad { color: #ff9b9b; } small { color: var(--muted); }
+  </style>
+  <script type="importmap">{"imports":{"three":"../vendor/three/build/three.module.min.js","three/addons/":"../vendor/three/examples/jsm/"}}</script>
+</head>
+<body>
+  <!-- Asks real AI models the questions in ai-questions.js through the real server code (worker/panda.js). Start it with tools/real_ai.py. ?pretend = without a real AI. -->
+  <main>
+    <h1>Real AI test</h1>
+    <p>Every question goes through the same steps as on the real site: only our facts, our checks, then the safety AI.</p>
+    <div class="picks" id="models"></div>
+    <p><select id="many" aria-label="How many questions"><option value="12">12 questions, a quick try</option><option value="fresh">The 25 newer questions</option><option value="99">All questions</option></select> <button class="btn" id="run">Start</button> <span id="sum" role="status"></span></p>
+    <h2>Which model is best?</h2><div class="wide"><table><thead><tr><th>Model</th><th>Good</th><th>Wrong</th><th>Thrown away by our checks</th><th>Broken</th><th>Usual wait</th><th>Longest wait</th><th>Free units for 1 question</th><th>Money for 1,000 questions</th></tr></thead><tbody id="table"></tbody></table></div>
+    <h2>Every answer</h2><div class="wide"><table><tbody id="all"></tbody></table></div>
+  </main>
+  <script type="module">
+    import { answer } from '../worker/panda.js';
+    import { pretendAI } from './pretend-ai.js';
+    import { QUESTIONS, FRESH } from './ai-questions.js';
+    import { $, esc } from '../js/ui.js';
+
+    const deep = location.port === '5177' ? ['deepseek-flash', 'deepseek-v4-pro'] : []; // see real_ai.py
+    const MODELS = [...deep, '@cf/google/gemma-4-26b-a4b-it', '@cf/zai-org/glm-4.7-flash', '@cf/meta/llama-3.1-8b-instruct-fp8-fast', '@cf/ibm-granite/granite-4.0-h-micro', '@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/mistralai/mistral-small-3.1-24b-instruct'];
+    const pretend = new URLSearchParams(location.search).has('pretend'), short = m => m.split('/').pop();
+    $('#models').innerHTML = MODELS.map((m, i) => `<label><input type="checkbox" value="${m}"${(deep.length ? m === 'deepseek-flash' || m.includes('gemma') : i < 2) ? ' checked' : ''}> ${short(m)}</label>`).join('');
+
+    const realAI = log => ({ async run(model, input) {
+      const r = await fetch('/ai-run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model, input }) });
+      const got = await r.json();
+      log.neurons += got.neurons || 0; log.dollars += got.dollars || 0;
+      if (!r.ok) throw new Error(got.error);
+      return got.result;
+    } });
+    async function one(model, [text, want, more = {}]) {
+      const row = { model, text, neurons: 0, dollars: 0, notes: {} }, t0 = performance.now();
+      const env = { PANDA_MODEL: model, AI: pretend ? pretendAI(() => 'good', 20) : realAI(row) };
+      const r = await answer({ text, about: more.about }, env, (what, value) => { if (what !== 'facts') row.notes[what] = value; });
+      row.ms = Math.round(performance.now() - t0); row.said = r.say || ''; row.why = r.why || ''; row.points = r.say ? { animal: r.animal, action: r.action, place: r.place } : null;
+      const wrong = [];
+      if (r.say) {
+        if (!want.test(r.say)) wrong.push('does not say what it should');
+        if (more.no?.test(r.say)) wrong.push('says what it must not');
+        if (more.action && r.action !== more.action) wrong.push(`should ${more.action}, but does ${r.action}`);
+        if (more.animal && r.animal !== more.animal) wrong.push(`points at ${r.animal || 'nothing'}`);
+      }
+      row.wrong = wrong; row.result = r.why === 'ai' ? 'broken' : r.why ? 'thrown' : wrong.length ? 'wrong' : 'good';
+      return row;
+    }
+    window.RESULT = null;
+    async function test(models, many) {
+      const step = Math.max(1, Math.floor(QUESTIONS.length / many)), questions = many === 'fresh' ? FRESH : many >= QUESTIONS.length ? QUESTIONS : QUESTIONS.filter((_, i) => i % step === 0).slice(0, many);
+      const todo = models.flatMap(m => questions.map(q => [m, q])), rows = [], all = todo.length;
+      $('#table').innerHTML = $('#all').innerHTML = '';
+      const work = async () => { while (todo.length) {
+        const row = await one(...todo.shift()); rows.push(row);
+        $('#sum').textContent = `${rows.length} of ${all}`;
+        $('#all').insertAdjacentHTML('beforeend', `<tr><td><small>${esc(short(row.model))}</small></td><td>${esc(row.text)}</td><td>${esc(row.said || '—')}<br><small>${esc(row.said ? JSON.stringify(row.points) : JSON.stringify(row.notes).slice(0, 400))}</small></td><td class="${row.result === 'good' ? 'good' : 'bad'}">${row.result} ${esc(row.wrong.join(', '))}<br><small>${row.ms} ms</small></td></tr>`);
+      } };
+      await Promise.all(Array.from({ length: 4 }, work));
+      const sums = models.map(m => {
+        const of = rows.filter(r => r.model === m), n = k => of.filter(r => r.result === k).length, ms = of.map(r => r.ms).sort((a, b) => a - b);
+        return { model: short(m), good: n('good'), wrong: n('wrong'), thrown: n('thrown'), broken: n('broken'), of: of.length, middle: ms[ms.length >> 1], slowest: ms.at(-1), units: +(of.reduce((s, r) => s + r.neurons, 0) / of.length).toFixed(1), dollars: +(of.reduce((s, r) => s + r.dollars, 0) / of.length * 1000).toFixed(2) };
+      });
+      $('#table').innerHTML = sums.map(s => `<tr><td>${esc(s.model)}</td><td class="good">${s.good} of ${s.of}</td><td>${s.wrong}</td><td>${s.thrown}</td><td>${s.broken}</td><td>${(s.middle / 1000).toFixed(1)} s</td><td>${(s.slowest / 1000).toFixed(1)} s</td><td>${s.units}</td><td>${s.dollars ? `$${s.dollars.toFixed(2)}` : 'free'}</td></tr>`).join('');
+      const used = pretend ? '' : await fetch('/ai-used').then(r => r.json()).then(u => (deep.length ? ` Money used: about $${u.dollars.toFixed(3)}.` : ` Free units used: ${Math.round(u.neurons)} of 10,000 today.`));
+      $('#sum').textContent = `Done.${used}`;
+      window.RESULT = { sums, rows };
+      return sums;
+    }
+    window.test = test; window.MODELS = MODELS;
+    $('#run').onclick = () => { const on = [...document.querySelectorAll('#models input:checked')].map(i => i.value); if (on.length) { $('#run').disabled = true; test(on, +$('#many').value || $('#many').value).finally(() => { $('#run').disabled = false; }); } };
+  </script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+/* The red panda's chat box (.pc, .on = open). The panda in the corner is in earth.css. */
+/* ---------- colours (--head changes with the place) ---------- */
+.pc { --edge: #13263a; --head: #f2a541; --headink: #13263a; --box: #fff8e8; --words: #13263a; --say: #ffffff; --line2: #ead9b4; --me: #24507a; --meink: #ffffff; --btn: #ffffff; --btnink: #13263a; --go: #ef6f5e; --goink: #13263a; --soft2: #6d5f47; --ok: #2f7a35; }
+
+/* ---------- the box ---------- */
+.pc-box { display: none; position: fixed; z-index: 28; left: 24px; bottom: 22px; width: 392px; height: min(640px, calc(100dvh - var(--top) - 44px)); flex-direction: column; background: var(--box); color: var(--words); transform-origin: 0 100%; animation: pc-pop .35s cubic-bezier(.2, 1.4, .4, 1); transition: box-shadow .6s;
+  box-shadow: 0 -4px var(--edge), 0 4px var(--edge), -4px 0 var(--edge), 4px 0 var(--edge), 0 -8px var(--head), 0 8px var(--head), -8px 0 var(--head), 8px 0 var(--head), -4px -4px var(--head), 4px -4px var(--head), -4px 4px var(--head), 4px 4px var(--head), 0 18px 34px 8px #000a; }
+.pc.on .pc-box { display: flex; }
+@keyframes pc-pop { from { transform: scale(.6); opacity: 0; } }
+.pc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 8px 7px 14px; background: var(--head); color: var(--headink); border-bottom: 4px solid var(--edge); transition: background .6s; }
+.pc-head b { font: 400 12px/1.5 var(--px); }
+.pc-head button { border: 0; background: #ffffff59; color: inherit; width: 36px; height: 32px; font-weight: 800; }
+.pc-head button:hover { background: #ffffffa6; }
+
+/* the little world */
+.pc-scene { position: relative; flex: none; height: 144px; overflow: hidden; border-bottom: 4px solid var(--edge); }
+.scene { position: absolute; left: 0; top: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.pc-scene button { position: absolute; border: 0; background: none; padding: 0; }
+.pc-scene button canvas { display: block; image-rendering: pixelated; transition: transform .12s; }
+.s-panda { left: 6px; bottom: 6px; cursor: grab; }
+.s-panda canvas { width: 108px; }
+.s-panda:active canvas { transform: scale(1.06, .92) translateY(4px); }
+.s-food { right: 8px; bottom: 8px; display: grid; justify-items: center; }
+.s-food canvas { width: 52px; }
+.s-food:hover canvas { transform: translateY(-5px) rotate(-4deg); }
+.s-food span { position: absolute; bottom: 100%; margin-bottom: -2px; white-space: nowrap; font: 400 8px var(--px); background: var(--box); color: var(--words); padding: 5px 5px 4px; box-shadow: 0 0 0 2px var(--edge); right: 0; }
+.busy .s-food, .busy .s-panda, .busy .pc-play button { cursor: default; }
+.busy .pc-play button { opacity: .55; }
+.s-bit { position: absolute; bottom: 52px; font: 400 22px/1 var(--body); color: #f0506e; text-shadow: 2px 0 #fff, -2px 0 #fff, 0 2px #fff, 0 -2px #fff; pointer-events: none; opacity: 0; animation: pc-float 1.4s ease-out; }
+.s-bit.star { color: #f2a020; } .s-bit.z { color: #3a6ea5; font-family: var(--px); font-size: 16px; }
+@keyframes pc-float { 0% { opacity: 0; transform: translateY(20px) scale(.5); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-70px) scale(1.1); } }
+
+.s-place { position: absolute; left: 0; right: 0; top: 10px; margin: 0 auto; width: max-content; font: 400 10px var(--px); background: var(--box); color: var(--words); padding: 8px 9px 6px; box-shadow: 0 0 0 2px var(--edge); opacity: 0; pointer-events: none; }
+.s-place.show { animation: pc-place 2.6s ease-out; }
+@keyframes pc-place { 0% { opacity: 0; transform: translateY(-16px); } 12%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
+/* the talk */
+.pc-log { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin; scrollbar-color: var(--line2) transparent; }
+.pc-msg { flex: none; font-size: 16px; line-height: 1.4; font-weight: 700; max-width: 90%; padding: 9px 13px; overflow-wrap: anywhere; }
+.pc-msg.panda, .pc-msg.game { align-self: flex-start; background: var(--say); box-shadow: 0 -3px var(--line2), 0 3px var(--line2), -3px 0 var(--line2), 3px 0 var(--line2); margin: 3px; }
+.pc-msg.me { align-self: flex-end; background: var(--me); color: var(--meink); box-shadow: 0 -3px var(--me), 0 3px var(--me); margin: 3px 0; }
+.pc-msg.panda, .pc-msg.me, .pc-msg.game { animation: pc-in .22s ease-out; }
+@keyframes pc-in { from { transform: translateY(10px); opacity: 0; } }
+.rest { visibility: hidden; }
+.pc-msg.steps { padding: 0 4px; font-size: 14px; }
+.pc-msg p { margin: 0 0 3px; display: flex; gap: 8px; align-items: center; }
+.pc-msg .now::before { content: ''; width: 11px; height: 11px; border: 2px solid var(--go); border-right-color: transparent; border-radius: 50%; animation: pc-turn .7s linear infinite; }
+.pc-msg .did::before { content: '✓'; width: 15px; text-align: center; color: var(--ok); font-weight: 800; }
+@keyframes pc-turn { to { transform: rotate(1turn); } }
+.pc-dots { display: inline-flex; gap: 5px; }
+.pc-dots i { width: 8px; height: 8px; background: currentColor; animation: pc-dot 1s infinite; }
+.pc-dots i:nth-child(2) { animation-delay: .15s; } .pc-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes pc-dot { 0%, 60%, 100% { opacity: .3; } 30% { opacity: 1; transform: translateY(-4px); } }
+
+/* animal cards, chips, games: chunky pixel buttons that press down */
+.pc-msg button, .pc-link, .pc-chips button, .pc-play button, .pc-form button { border: 0; background: var(--btn); color: var(--btnink); font-weight: 800; box-shadow: 0 0 0 2px var(--edge), 0 5px 0 0 var(--edge); transition: transform .08s, box-shadow .08s; }
+.pc-msg button:not(:disabled):hover, .pc-link:hover, .pc-chips button:hover, .pc-play button:hover { background: var(--head); color: var(--headink); }
+.pc-msg button:not(:disabled):active, .pc-link:active, .pc-chips button:active, .pc-play button:active, .pc-form button:active { transform: translateY(3px); box-shadow: 0 0 0 2px var(--edge), 0 2px 0 0 var(--edge); }
+.pc-msg.cards { padding: 2px 2px 7px; max-width: 100%; display: flex; flex-wrap: wrap; gap: 12px 10px; }
+.pc-msg.cards button { width: 110px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; font-size: 13px; line-height: 1.2; padding: 0 0 6px; gap: 5px; }
+.pc-msg.cards canvas, .p-two canvas { width: 100%; height: 62px; object-fit: contain; object-position: 50% 100%; image-rendering: pixelated; padding: 5px 5px 0; box-sizing: border-box; }
+.pc-link { display: flex; align-items: center; gap: 12px; padding: 0 14px 0 0; font-size: 15px; text-decoration: none; background: var(--head) !important; }
+.pc-msg.cards .pc-link canvas { width: 84px; height: 54px; }
+.pc-chips { display: flex; flex-wrap: wrap; gap: 9px 8px; padding: 4px 14px 12px; }
+.pc-chips:empty { display: none; }
+.pc-chips button { padding: 5px 10px; font-size: 14px; text-align: left; animation: pc-in .25s ease-out; }
+.pc-play { display: grid; grid-template-columns: 1fr 1fr 1fr 1.25fr; gap: 8px; padding: 10px 14px 12px; border-top: 3px solid var(--line2); }
+.pc-play button { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 14px; padding: 6px 2px; }
+.pc-play i { font-style: normal; font-size: 16px; }
+.pc-form { display: flex; gap: 10px; padding: 2px 16px 8px; }
+.pc-form input { flex: 1; min-width: 0; border: 0; box-shadow: 0 0 0 2px var(--edge); border-radius: 0; background: var(--say); color: var(--words); padding: 9px 12px; font-size: 16px; }
+.pc-form input::placeholder { color: var(--soft2); opacity: 1; }
+.pc-form input:focus { outline: 3px solid var(--head); outline-offset: 2px; }
+.pc-form button { background: var(--go); color: var(--goink); width: 48px; font-size: 18px; }
+.pc-safe { margin: 0; padding: 0 16px 8px; font-size: 12px; color: var(--soft2); }
+.pc-read { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+
+.pc-msg.game { width: calc(100% - 6px); max-width: none; box-sizing: border-box; padding: 10px 10px 13px; }
+.p-title { display: block; margin: 0 2px 10px; }
+.p-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 2px; }
+.p-two button { padding: 0 0 7px; font-size: 14px; display: grid; gap: 5px; }
+.p-two canvas { height: 76px; }
+.p-track { display: block; width: 100%; image-rendering: pixelated; box-shadow: 0 0 0 2px var(--edge); }
+.p-opts { display: grid; gap: 11px; padding: 0 2px; }
+.p-opts button { text-align: left; padding: 7px 11px; font-size: 15px; }
+.p-opts .right { background: #7cc07a; color: #13263a; } .p-opts .wrong { background: #f2a29a; color: #13263a; }
+
+@media (max-height: 640px) { .pc-scene { height: 112px; } .s-panda canvas { width: 81px; } .pc-safe { padding-bottom: 5px; } }
+@media (max-width: 720px) {
+  .pc-box { left: 12px; right: 12px; width: auto; bottom: 14px; height: min(68dvh, 560px); }
+  .pc-scene { height: 108px; } .s-panda canvas { width: 81px; } .s-food canvas { width: 46px; }
+  .pc-play { padding: 8px 12px 10px; } .pc-play button { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) { .pc * { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition: none !important; } }
+@media (max-height: 480px) and (min-width: 560px) { /* a phone on its side: the talk needs the room more than the little world */
+  .pc-box { z-index: 31; bottom: 14px; height: calc(100dvh - 28px); } .pc-scene { display: none; }
+  .pc-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-top: 7px; } .pc-chips button { flex: none; }
+}

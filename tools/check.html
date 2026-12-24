@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Checking… — TerraDexx</title>
+  <script type="importmap">{"imports":{"three":"../vendor/three/build/three.module.min.js","three/addons/":"../vendor/three/examples/jsm/"}}</script>
+  <style>
+    body { margin: 16px; background: #10223b; color: #eef4ff; font: 14px/1.5 system-ui, sans-serif; }
+    li { margin: 2px 0; } .bad { color: #ff9a90; } .ok { color: #8fe3a4; } .warn { color: #ffd27a; }
+  </style>
+</head>
+<body>
+  <!-- Dev page: tests that every animal is complete. ?ids=lion,zebra checks only those; ?offline skips Wikipedia and Commons.
+       The result is also in window.RESULT = { checked, errors, warnings }. -->
+  <h1 id="title">Checking…</h1><ul id="list"></ul>
+  <script type="module">
+    import { SPECIES } from '../js/species.js';
+    import { HOME, findPlace } from '../js/places.js';
+    import { AREAS, loadWorld } from '../js/areas.js';
+    import { QUIZZES } from '../js/quizzes.js';
+    import { PHOTO, MEDIA } from '../js/media.js';
+    import { commonsFiles } from '../js/wiki.js';
+    import { hasSize } from '../js/size.js';
+    import { frame } from '../js/animals.js';
+    import { PixelGrid } from '../js/pixel.js';
+    import { makeAnimal } from '../js/lowpoly.js';
+
+    const p = new URLSearchParams(location.search), only = p.get('ids')?.split(',');
+    const errors = [], warnings = [], list = SPECIES.filter(a => !only || only.includes(a.id));
+    const need = (ok, a, text) => ok || errors.push(`${a.id}: ${text}`), wish = (ok, a, text) => ok || warnings.push(`${a.id}: ${text}`);
+    const STATUS = { LC: 'Least Concern', NT: 'Near Threatened', VU: 'Vulnerable', EN: 'Endangered', CR: 'Critically Endangered', EW: 'Extinct in the Wild', DD: 'Data Deficient', DOM: 'Farm animal (not rated)' };
+    const FREE = /^(cc0|cc[ -]by(-sa)?[ -]\d|public domain|pd|no restrictions|gfdl|fal|attribution)/i; // no "nc" or "nd"
+
+    await loadWorld();
+    const areas = new Set(AREAS.map(a => a.key)), order = Object.keys(HOME);
+    for (const id of only || []) if (!SPECIES.some(a => a.id === id)) errors.push(`${id}: not on the site`);
+    for (const [name, all] of [['id', SPECIES.map(a => a.id)], ['scientific name', SPECIES.map(a => a.sci)]]) for (const x of new Set(all.filter((v, i) => all.indexOf(v) !== i))) errors.push(`${x}: ${name} used twice`);
+    for (const id of order) if (!SPECIES.some(a => a.id === id)) errors.push(`${id}: has a home but no animal`);
+
+    for (const a of list) {
+      // the text on its page
+      for (const k of ['name', 'sci', 'wiki', 'tagline', 'accent', 'eats', 'habitat', 'about', 'gait']) need(a[k], a, `${k} is missing`);
+      for (const k of ['weight', 'speed', 'lifespan', 'diet']) need(a.stats?.[k], a, `stats.${k} is missing`);
+      need(a.stats?.length || a.heightLabel, a, 'needs stats.length or heightLabel');
+      for (const k of ['speed', 'weight', 'lifespan']) if (k !== 'speed' || a.hab === 'land' || 'speed' in (a.bars || {})) need(a.bars?.[k] > 0, a, `bars.${k} must be a number above 0`); // leave speed out if nobody measured it
+      need(/^(Carnivore|Herbivore|Omnivore)/.test(a.stats?.diet || ''), a, 'diet must start with Carnivore, Herbivore or Omnivore');
+      need(STATUS[a.statusCode] === a.status, a, `status "${a.status}" does not match ${a.statusCode}`);
+      need(a.facts?.length >= 3, a, 'needs at least 3 facts');
+      if (a.hab === 'land') need(hasSize(a), a, 'needs its height in FIGURE_M (js/size.js)');
+
+      // where it lives
+      const h = a.home;
+      if (!h) { errors.push(`${a.id}: no home in js/places.js`); continue; }
+      need(h.areas.length && new Set(h.areas).size === h.areas.length, a, 'home areas are empty or repeated');
+      for (const k of h.areas) need(areas.has(k), a, `unknown area "${k}"`);
+      for (const k of h.places) need(findPlace(k), a, `unknown place "${k}"`);
+
+      // the quiz: [question, right, wrong, wrong, why]
+      const quiz = QUIZZES[a.id] || [];
+      need(quiz.length === 5, a, `has ${quiz.length} quiz questions, not 5`);
+      quiz.forEach((x, i) => need(x.length === 5 && x.every(t => t?.trim()) && new Set(x.slice(1, 4)).size === 3, a, `quiz question ${i + 1} is not complete`));
+
+      // the drawing: something in every frame, and nothing cut off (before its outline, it must stay 1 pixel inside)
+      try {
+        for (const moving of [false, true]) for (let i = 0; i < 8; i++) {
+          frame(a, { moving, i, blink: i % 2 > 0 });
+          const { w, h: tall, draw } = a.sprite, g = new PixelGrid(w, tall), th = i / 8 * Math.PI * 2;
+          draw.call(a.sprite, g, { moving, th, bob: 0, tail: Math.round(Math.sin(th + 1) * 1.2), hop: moving ? Math.sin(i / 8 * Math.PI) : 0, blink: false });
+          const b = g.bounds();
+          need(b.x1 > b.x0, a, 'the pixel drawing is empty');
+          if (b.x0 < 1 || b.y0 < 1 || b.x1 > w - 2 || b.y1 > tall - 2) { wish(false, a, `the pixel drawing touches its edge (${moving ? 'moving' : 'still'}, frame ${i})`); break; }
+        }
+      } catch (e) { errors.push(`${a.id}: pixel drawing failed: ${e.message}`); }
+      try { const m = await makeAnimal(a.id); m.update(1, 0.016, true); m.update(2, 0.016, false); } catch (e) { errors.push(`${a.id}: 3D model failed: ${e.message}`); }
+
+      // photos and videos
+      const media = MEDIA[a.id] || [], names = [PHOTO[a.id], ...media.map(m => m[0])];
+      need(PHOTO[a.id], a, 'no reveal photo in PHOTO'); need(media.length >= 4, a, 'needs at least 4 gallery files');
+      need(new Set(names).size === names.length, a, 'the same photo is used twice');
+      need(media.every(m => m[1]?.trim()), a, 'a gallery file has no caption');
+      if (p.has('offline') || !names[0]) continue;
+      try {
+        const files = await commonsFiles(names);
+        for (const n of names) { need(files[n], a, `not found on Commons: ${n}`); if (files[n]) need(FREE.test(files[n].licence) && !/\b(nc|nd)\b/i.test(files[n].licence), a, `licence "${files[n].licence}" needs a look: ${n}`); }
+        wish(names.some(n => files[n]?.video), a, 'has no video');
+        const w = await (await fetch('https://en.wikipedia.org/w/api.php?' + new URLSearchParams({ action: 'query', format: 'json', origin: '*', redirects: '1', prop: 'extracts', exintro: '1', explaintext: '1', titles: a.wiki }))).json();
+        const page = Object.values(w.query.pages)[0];
+        need(page.extract, a, `no Wikipedia page "${a.wiki}"`);
+        if (page.extract) wish(page.extract.includes(a.sci), a, `the Wikipedia page "${a.wiki}" does not mention ${a.sci}`);
+      } catch (e) { warnings.push(`${a.id}: could not reach Wikipedia or Commons (${e.message})`); }
+    }
+
+    window.RESULT = { checked: list.length, errors, warnings };
+    document.title = `${errors.length ? '✗' : '✓'} Species check — TerraDexx`;
+    document.getElementById('title').textContent = `${list.length} animals checked: ${errors.length} problems, ${warnings.length} to look at`;
+    const add = (cls, text) => { const li = document.createElement('li'); li.className = cls; li.textContent = text; document.getElementById('list').append(li); };
+    errors.forEach(t => add('bad', t)); warnings.forEach(t => add('warn', t));
+    if (!errors.length) add('ok', 'Every animal is complete.');
+  </script>
+</body>
+</html>

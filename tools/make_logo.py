@@ -1,8 +1,8 @@
-"""Draws the TerraDex logo and tab icon as crisp pixel-art SVGs (Python standard library only).
+"""Draws the TerraDexx logo and tab icon as crisp pixel-art SVGs (Python standard library only).
 
 Run from the project folder:  python tools/make_logo.py
 Writes:
-  assets/logo.svg  the full logo: a paw-print planet over a ribbon with TERRA (green) and DEX (orange)
+  assets/logo.svg  the full logo: a paw-print planet over a ribbon with TERRA (green) and DEXX (orange)
   assets/icon.svg  the planet alone, for the browser tab and other small places
 
 Both get a soft 3D look: a 2px shadow edge down-right and a little shine on the letters.
@@ -114,7 +114,7 @@ def planet():
 
 
 def full_logo():
-    tw = text_width('TERRADEX')
+    tw = text_width('TERRADEXX')
     rw, rh = tw + 4, 9  # ribbon: 1px border + 1px padding around 5px letters
     w = max(24, rw) + 2
     g = Grid(w, 28)
@@ -122,7 +122,7 @@ def full_logo():
     rx, ry = (w - rw) // 2, 18
     g.rect(rx, ry, rw, rh, INK)
     g.text('TERRA', rx + 2, ry + 2, LAND)
-    g.text('DEX', rx + 2 + text_width('TERRA') + 1, ry + 2, SUN)
+    g.text('DEXX', rx + 2 + text_width('TERRA') + 1, ry + 2, SUN)
     g.outline(INK)
     return g
 
@@ -155,7 +155,7 @@ def soft_3d(g, depth=2):
 
 
 if __name__ == '__main__':
-    for name, grid, title in (('logo', full_logo(), 'TerraDex'), ('icon', icon(), 'TerraDex icon')):
+    for name, grid, title in (('logo', full_logo(), 'TerraDexx'), ('icon', icon(), 'TerraDexx icon')):
         path = os.path.join(ASSETS, f'{name}.svg')
         with open(path, 'w', encoding='utf-8') as f:
             f.write(soft_3d(grid).svg(title))

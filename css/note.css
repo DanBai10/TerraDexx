@@ -1,0 +1,23 @@
+/* The reading pages: about.html and privacy.html. */
+.note { max-width: 720px; margin: 0 auto; padding: 22px clamp(14px, 4vw, 32px) 110px; font-size: 17px; }
+.note h1 { font-family: var(--px); font-size: clamp(17px, 2.4vw, 25px); line-height: 1.5; margin: 0 0 6px; color: var(--sun); }
+.note h2 { font-size: 20px; margin: 28px 0 6px; }
+.note p { margin: 0 0 10px; }
+.note ul { margin: 0 0 10px; padding-left: 22px; }
+.note li { margin: 5px 0; }
+.note .short { list-style: none; padding: 16px 18px; background: var(--panel); border: 2px solid var(--line); border-radius: 14px; margin: 16px 0 0; }
+.note .short li { position: relative; padding-left: 26px; }
+.note .short li::before { content: '✓'; color: var(--land); font-weight: 800; position: absolute; left: 0; }
+.note .date { color: var(--muted); font-size: 14px; margin-top: 28px; }
+
+/* the About page */
+.note .parade { display: flex; align-items: flex-end; justify-content: center; gap: 10px 14px; flex-wrap: wrap; margin: 18px 0 0; padding: 18px 12px 0; min-height: 90px; border-bottom: 6px solid var(--land); }
+.note .parade a { display: block; line-height: 0; }
+.note .parade canvas { image-rendering: pixelated; display: block; }
+.note .parade a:hover canvas { transform: translateY(-6px); }
+.note .nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 16px 0 0; padding: 0; list-style: none; }
+.note .nums li { margin: 0; padding: 14px 10px; text-align: center; background: var(--panel); border: 2px solid var(--line); border-radius: 14px; }
+.note .nums b { display: block; font-family: var(--px); font-size: 20px; line-height: 1.6; color: var(--sun); }
+.note .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 10px 0; padding: 0; list-style: none; }
+.note .steps li { margin: 0; padding: 14px 16px; background: var(--panel); border: 2px solid var(--line); border-radius: 14px; }
+.note .steps span { font-size: 26px; line-height: 1.2; display: block; }

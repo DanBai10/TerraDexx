@@ -3,44 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My Dex — TerraDex</title>
+  <title>My Dex — TerraDexx</title>
   <meta name="description" content="Your animal collection. Every animal starts as a mystery shadow and fills in when you reveal it.">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:ital,wght@0,400;0,700;0,800;1,400&display=swap" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/Nunito.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/PressStart2P.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/earth.css">
   <link rel="stylesheet" href="css/dex.css">
-  <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
 </head>
 <body>
-  <header class="top">
-    <a class="logo" href="./" aria-label="TerraDex home"><img src="assets/logo.svg" alt="TerraDex" width="78" height="60"></a>
-    <span class="grow"></span>
-    <span class="found" id="stars" title="Quiz stars"></span>
-  </header>
-  <main class="dex">
-    <div class="dex-head">
-      <div>
-        <h1>My Dex</h1>
-        <p id="say" aria-live="polite"></p>
-      </div>
-      <div class="dex-count"><b id="count"></b><div class="meter" aria-hidden="true"><span id="bar"></span></div></div>
-    </div>
-    <div class="dex-tools">
-      <div class="habs" id="show" role="group" aria-label="Which animals to show"></div>
-      <select id="place" aria-label="Where in the world"></select>
-    </div>
-    <div class="gadget" id="gadget">
-      <div>
-        <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
-        <div class="screen" id="screen" aria-live="polite"></div>
-      </div>
-      <div class="g-right"><div class="rows" id="rows" role="group" aria-label="Animals"></div></div>
-    </div>
-    <p class="none" id="none" hidden></p>
-  </main>
-  <nav class="bar bar-one" aria-label="Move around"><a class="btn to-earth" href="./">🌍 Back to Earth</a></nav>
-  <script type="module" src="js/dex.js"></script>
+  <div id="root"></div>
+  <noscript>TerraDexx needs JavaScript.</noscript>
+  <script type="module" src="src/dex/main.tsx"></script>
 </body>
 </html>

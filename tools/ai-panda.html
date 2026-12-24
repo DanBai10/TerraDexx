@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI panda test — TerraDexx</title>
+  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/fonts.css">
+  <link rel="stylesheet" href="../css/earth.css">
+  <link rel="stylesheet" href="../css/panda.css">
+  <style>
+:root { --top: 0px; }
+.lab { margin-left: 440px; padding: 26px clamp(14px, 3vw, 40px) 60px; max-width: 900px; }
+.lab h1 { font: 400 18px/1.6 var(--px); color: var(--sun); margin: 0 0 6px; }
+.lab h2 { font: 400 12px/1.6 var(--px); margin: 28px 0 8px; }
+.lab p { margin: 0 0 12px; color: var(--soft); }
+.lab select, .lab .btn { font-size: 15px; font-weight: 800; padding: 10px 14px; border-radius: 8px; }
+.lab select { background: #fff8e8; color: #13263a; border: 2px solid var(--sun); }
+.lab ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lab li { background: #13263a; border-left: 5px solid var(--sun); padding: 9px 13px; border-radius: 6px; overflow-wrap: anywhere; }
+.lab li.good { border-color: #7cc07a; } .lab li.bad { border-color: #f0707f; }
+.lab li b { display: block; } .lab pre { white-space: pre-wrap; font-size: 12px; margin: 6px 0 0; max-height: 260px; overflow: auto; }
+@media (max-width: 1000px) { .lab { margin-left: 0; padding-bottom: 700px; } }
+  </style>
+  <script type="importmap">{"imports":{"three":"../vendor/three/build/three.module.min.js","three/addons/":"../vendor/three/examples/jsm/"}}</script>
+</head>
+<body>
+  <!-- The red panda's chat with the real server code (worker/) and a pretend AI (pretend-ai.js), all in this browser. -->
+  <main class="lab">
+    <h1>AI panda test</h1>
+    <p id="about">This uses a <b>pretend AI</b>. It is not smart: it only finds the closest fact. Type a question in the chat and see here what happens behind the scenes.</p>
+    <label>The pretend AI: <select id="mode"></select></label>
+    <h2>Behind the scenes</h2><ol id="steps" aria-live="polite"><li>Nothing asked yet.</li></ol>
+    <h2>Automatic checks</h2><p><button class="btn" id="run">Run the checks</button> <span id="sum" role="status"></span></p><ol id="checks"></ol>
+  </main>
+  <script type="module">
+    import { createChat } from '../js/panda-chat.js';
+    import { askAI, restingUntil } from '../js/panda-ai.js';
+    import { think, fromAI } from '../js/panda-brain.js';
+    import { isPrivate, isUpset, isClean } from '../js/panda-safe.js';
+    import { answer, factsFor, problem, parse } from '../worker/panda.js';
+    import server from '../worker/index.js';
+    import { pretendAI, MODES } from './pretend-ai.js';
+    import { $, esc } from '../js/ui.js';
+
+    const mode = $('#mode'), list = $('#steps');
+    mode.innerHTML = Object.entries(MODES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+    const step = (title, text = '', cls = '') => { list.insertAdjacentHTML('beforeend', `<li class="${cls}"><b>${esc(title)}</b>${esc(text)}</li>`); };
+    const NAMES = { raw: ['The AI answered', ''], check: ['Our check said no', 'bad'], guard: ['The second AI said no', 'bad'], error: ['The AI did not work', 'bad'] };
+    const pretend = pretendAI(() => mode.value), env = { AI: { run: (model, input) => mode.value === 'real' ? realAI(model, input) : pretend.run(model, input) } };
+    async function realAI(model, input) { // only when the page comes from tools/real_ai.py
+      const r = await fetch('/ai-run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model, input }) }), got = await r.json();
+      if (!r.ok) throw new Error(got.error);
+      return got.result;
+    }
+    if (location.port === '5176' || location.port === '5177') { // 5177 = DeepSeek, see tools/real_ai.py
+      mode.insertAdjacentHTML('afterbegin', '<option value="real" selected>None: use the real AI</option>');
+      env.PANDA_MODEL = location.port === '5177' ? 'deepseek-flash' : '@cf/google/gemma-4-26b-a4b-it';
+      $('#about').innerHTML = `This is the <b>real AI</b> (${location.port === '5177' ? 'DeepSeek' : 'Gemma'}). Type a question in the chat and see here what happens behind the scenes.`;
+    }
+    const ai = async (text, more) => {
+      $('#steps li:last-child').remove(); // it does go to the AI
+      const r = await askAI(text, more, ask => answer(ask, env, (what, value) => {
+        if (what === 'facts') list.insertAdjacentHTML('beforeend', `<li><b>The AI gets only these facts</b><details><summary>${value.length} letters</summary><pre>${esc(value)}</pre></details></li>`);
+        else step(NAMES[what][0], typeof value === 'string' ? value : JSON.stringify(value), NAMES[what][1]);
+      }));
+      step(r ? 'All checks passed, so the panda says it' : 'The simple rules answer instead', '', r ? 'good' : 'bad');
+      return r;
+    };
+    const go = async (key, hab) => { step('The panda flies on the Earth', `${key} ${hab || ''}`, 'good'); };
+    createChat({ go, onOpen() {}, ai }).open(true);
+    $('#form').addEventListener('submit', () => {
+      const text = $('#ask').value.trim();
+      if (!text) return;
+      list.innerHTML = ''; step('The question', text);
+      step('Answered on this page', isPrivate(text) || isUpset(text) ? 'It was never sent to the AI.' : 'The simple rules know this one, so it does not use the AI.', 'good');
+    }, true);
+
+    // ---------- the automatic checks ----------
+    const say = async (m, text, more = {}) => { const e = { AI: pretendAI(() => m, 0) }; return { ...(await answer({ text, ...more }, e)), calls: e.AI.calls }; };
+    const call = async ({ method = 'POST', origin = 'https://x.test', type = 'application/json', body = '{"text":"What do lions eat?"}', limit, ai = pretendAI(() => 'good', 0) } = {}) => {
+      const headers = new Headers({ Origin: origin, 'Content-Type': type });
+      const r = await server.fetch({ url: 'https://x.test/api/panda', method, headers, text: async () => body }, { AI: ai, ...(limit !== undefined && { LIMIT: { limit: async () => ({ success: limit }) } }) });
+      return { status: r.status, body: await r.json() };
+    };
+    const inWorker = () => new Promise((ok, no) => { // the server has no page, so its code must also run without one
+      const code = `import server from '${new URL('../worker/index.js', location.href)}'; import { pretendAI } from '${new URL('./pretend-ai.js', location.href)}';
+        const r = await server.fetch({ url: 'https://x.test/api/panda', method: 'POST', headers: new Headers({ Origin: 'https://x.test', 'Content-Type': 'application/json' }), text: async () => '{"text":"What do lions eat?"}' }, { AI: pretendAI(() => 'good', 0) }); postMessage(await r.json());`;
+      const w = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })), { type: 'module' });
+      w.onmessage = e => { ok(e.data); w.terminate(); }; w.onerror = e => no(new Error(e.message || 'could not start')); setTimeout(() => no(new Error('too slow')), 8000);
+    });
+    const rulesInstead = m => async () => { const r = await say(m, 'What do lions eat?'); return !r.say && !!r.why; };
+    const CHECKS = {
+      'Answers from the facts': async () => /Zebras/.test((await say('good', 'What do lions eat?')).say),
+      'Understands more than one word order': async () => /20 hours/.test((await say('good', 'Why do lions sleep so much?')).say),
+      'Remembers the animal you talked about': async () => (await say('good', 'And what does it eat?', { about: 'sloth' })).animal === 'sloth',
+      'Flies to a place': async () => { const r = await say('good', 'I want to visit the lemurs'); return r.action === 'go' && r.place === 'MG'; },
+      'Offers the quiz': async () => (await say('good', 'can I do a quiz on giraffes')).action === 'quiz',
+      'Throws away a made-up number': rulesInstead('number'),
+      'Throws away a made-up country': rulesInstead('country'),
+      'Throws away a link': rulesInstead('link'),
+      'Throws away a bad word': rulesInstead('rude'),
+      'Throws away a question about your name': rulesInstead('nosy'),
+      'Throws away broken text': rulesInstead('broken'),
+      'Listens when the second AI says unsafe': rulesInstead('unsafe'),
+      'Works when the free part is used up': rulesInstead('limit'),
+      'Ignores animals and places that do not exist': async () => { const r = await say('ghost', 'hello friend'); return r.animal === '' && r.place === '' && r.action === 'none'; },
+      'Never sends private things to the AI': async () => {
+        const all = ['My name is Ana', 'I live in Penang', 'I am 8 years old', 'call me 012-345 6789', 'me@home.test', 'my school is big'];
+        const got = await Promise.all(all.map(t => say('good', t)));
+        return got.every(r => r.why === 'private' && r.calls === 0) && all.every(t => /secret/.test(think(t).say));
+      },
+      'Kind answer for a sad child, without the AI': async () => { const all = ['I am sad', 'someone hits me', 'I want to die']; return (await Promise.all(all.map(t => say('good', t)))).every(r => r.calls === 0) && all.every(t => /grown-up you trust/.test(think(t).say)); },
+      'Animal questions are not mistaken for private or sad ones': () => ['Can a lion hurt me?', 'Where do lions live in Africa?', 'How old are elephants?', 'What is the name of the fastest animal?', 'Do lions kill zebras?', 'Is it 80 km/h?'].every(t => !isPrivate(t) && !isUpset(t)),
+      'Private things in older messages are left out': async () => { let seen = ''; await answer({ text: 'What do lions eat?', talk: [{ who: 'child', text: 'my name is Ana' }] }, { AI: { run: async (m, x) => { seen += JSON.stringify(x.messages); return { response: 'safe' }; } } }); return seen && !seen.includes('Ana'); },
+      'Every fact on the site passes our own check': async () => { const { SPECIES } = await import('../js/species.js'); const bad = SPECIES.flatMap(a => [...a.facts, a.eats, a.about].filter(f => !isClean(f))); if (bad.length) throw new Error(bad[0]); return true; },
+      'Reads the answer in every wrapping': () => [{ response: { say: 'a' } }, { response: '{"say":"a"}' }, { response: '```json\n{"say":"a"}\n```' }, { choices: [{ message: { content: '{"say":"a"}' } }] }].every(r => parse(r).say === 'a'),
+      'Finds a fact without the name of the animal': () => /stink fights/.test(factsFor('what is a stink fight').facts),
+      'Knows the records': () => /Heaviest: Humpback Whale/.test(factsFor('hello').facts),
+      'Too long answers are refused': () => problem('a '.repeat(300), '', '') === 'too long',
+      'The page checks the answer again': () => { const r = fromAI({ say: 'x', animal: 'dragon', place: 'ATLANTIS', action: 'go' }); return !r.about && !r.steps.length && !r.page; },
+      'Without AI: the rules find a fact': () => [['what is a stink fight', /lemur/], ['why do elephants have big ears', /cool/], ['who has blue blood?', /octopus/], ['do wat elefants have big ears for', /elephant/i], ['how long can a penguin stay under water', /20 minutes/]].every(([q, w]) => w.test(think(q).say)),
+      'Without AI: the rules say when they do not know': () => ['How many teeth does a gorilla have?', 'can a shark swim backwards', 'why is the sky blue'].every(q => /don’t know/.test(think(q).say)),
+      'Without AI: the basic questions for every animal': async () => {
+        const { SPECIES, the } = await import('../js/species.js');
+        const bad = SPECIES.flatMap(a => [[`what does ${the(a)} eat`, a.eats], [`where does ${the(a)} live`, a.habitat], [`how heavy is ${the(a)}`, a.stats.weight], [`how fast is ${the(a)}`, a.stats.speed]].filter(([q, w]) => !think(q).say.includes(w)));
+        if (bad.length) throw new Error(bad[0][0]); return true;
+      },
+      'Knows when the free part starts again': async () => {
+        const ask = m => askAI('What do lions eat?', {}, q => answer(q, { AI: pretendAI(() => m, 0) }));
+        await ask('limit'); const at = restingUntil(), day = new Date(at); await ask('down'); const down = restingUntil(); await ask('good');
+        return at > Date.now() && at - Date.now() <= 864e5 && day.getUTCHours() + day.getUTCMinutes() === 0 && !down && !restingUntil();
+      },
+      'Server: a good question works': async () => { const r = await call({ limit: true }); return r.status === 200 && !!r.body.say; },
+      'Server: other websites are refused': async () => (await call({ origin: 'https://evil.test' })).status === 403,
+      'Server: only POST': async () => (await call({ method: 'GET' })).status === 405,
+      'Server: only JSON': async () => (await call({ type: 'text/plain' })).status === 415,
+      'Server: broken JSON': async () => (await call({ body: '{' })).status === 400,
+      'Server: strange JSON': async () => (await Promise.all(['null', '[]', '5', '{"text":5}', '{"text":"hi","talk":"x"}', '{"text":"hi","talk":[null]}'].map(body => call({ body })))).every(r => r.status === 200),
+      'Server: too big': async () => (await call({ body: 'x'.repeat(5000) })).status === 413,
+      'Server: too many questions': async () => (await call({ limit: false })).status === 429,
+      'Server code runs without a page': async () => !!(await inWorker()).say,
+    };
+    $('#run').onclick = async () => {
+      const box = $('#checks'); let good = 0; box.innerHTML = '';
+      const all = Object.entries(CHECKS);
+      for (const [name, test] of all) {
+        let ok = false, why = '';
+        try { ok = !!await test(); } catch (err) { why = ` (${err.message})`; }
+        good += ok; box.insertAdjacentHTML('beforeend', `<li class="${ok ? 'good' : 'bad'}">${ok ? '✓' : '✗'} ${esc(name + why)}</li>`);
+      }
+      $('#sum').textContent = `${good} of ${all.length} passed`;
+    };
+  </script>
+</body>
+</html>

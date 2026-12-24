@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The red panda's homes — TerraDexx</title>
+  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/fonts.css">
+  <link rel="stylesheet" href="../css/earth.css">
+  <link rel="stylesheet" href="../css/panda.css">
+  <style>
+.pc-gallery { padding: 26px clamp(14px, 4vw, 48px) 60px; }
+.pc-gallery h1 { font-family: var(--px); font-size: clamp(14px, 2.2vw, 20px); line-height: 1.6; color: var(--sun); margin: 0 0 6px; }
+.pc-gallery p { margin: 0 0 22px; color: var(--soft); font-size: 17px; }
+.pc-try { display: inline-block; font: 400 12px var(--px); background: var(--sun); color: var(--ink); text-decoration: none; border-radius: 8px; padding: 15px 18px; margin-bottom: 30px; }
+.pc-try:hover { background: #ffc06a; }
+.pc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 30px 34px; max-width: 1400px; padding: 0 8px; }
+.pc-home { background: var(--box); color: var(--words); display: flex; flex-direction: column; box-shadow: 0 0 0 4px var(--edge), 0 -8px var(--head), 0 8px var(--head), -8px 0 var(--head), 8px 0 var(--head), -4px -4px var(--head), 4px -4px var(--head), -4px 4px var(--head), 4px 4px var(--head); }
+.pc-home h2 { margin: 0; font: 400 12px/1.5 var(--px); padding: 10px 14px; background: var(--head); border-bottom: 4px solid var(--edge); }
+.pc-home .s-panda { position: absolute; cursor: default; } .pc-home .s-panda canvas { display: block; image-rendering: pixelated; }
+.pc-names { display: flex; flex-wrap: wrap; gap: 9px; padding: 12px 12px 15px; font-size: 14px; font-weight: 700; }
+.pc-names button { border: 0; background: #fff; color: var(--words); font-weight: 800; font-size: 14px; padding: 4px 9px; box-shadow: 0 0 0 2px var(--edge), 0 4px 0 0 var(--edge); }
+.pc-names button:hover { background: var(--head); }
+  </style>
+  <script type="importmap">{"imports":{"three":"../vendor/three/build/three.module.min.js","three/addons/":"../vendor/three/examples/jsm/"}}</script>
+</head>
+<body class="pc pc-gallery">
+  <!-- Every home of the little world in the red panda's chat, to check a new animal or a new home. -->
+  <h1>The panda’s world changes with the animal</h1><p id="count"></p>
+  <a class="pc-try" href="../">▶ Try it on the Earth</a>
+  <div class="pc-grid" id="grid"></div>
+  <script type="module">
+    import { createStage } from '../js/panda-stage.js';
+    import { SCENES, homeOf } from '../js/panda-scenes.js';
+    import { SPECIES } from '../js/species.js';
+    import { $, esc, calm } from '../js/ui.js';
+    const homes = Object.entries(SCENES).map(([id, s]) => ({ id, ...s, list: SPECIES.filter(a => homeOf(a.id) === id) }));
+    $('#count').textContent = `${SPECIES.length} animals share ${homes.length - 1} homes, so a new animal can use a home that is already here. Tap a name to see it.`;
+    $('#grid').innerHTML = homes.map(s => `<section class="pc-home" style="--head:${s.head}"><h2>${s.name}</h2><div class="pc-scene"><canvas class="scene"></canvas><span class="s-panda"><canvas></canvas></span></div>
+      <div class="pc-names">${s.list.map(a => `<button type="button" data-id="${a.id}">${esc(a.name)}</button>`).join('') || '<span>When you feed the panda too much, it takes a nap here.</span>'}</div></section>`).join('');
+    document.querySelectorAll('.pc-home').forEach((el, i) => {
+      const s = homes[i], stage = createStage($('.pc-scene', el), { move: !calm, start: s.id });
+      if (s.list[0]) stage.visit(s.list[0].id); else stage.mood('sleep');
+      el.onclick = e => { const id = e.target.dataset.id; if (id) stage.visit(id); };
+    });
+  </script>
+</body>
+</html>

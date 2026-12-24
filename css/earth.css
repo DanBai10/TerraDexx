@@ -1,4 +1,4 @@
-/* The 3D Earth home page and the 3D animal page: night-sky navy with the logo's green, ocean blue and orange. */
+/* The 3D Earth home page, and the parts it shares with the animal page (css/animal.css): night-sky navy with the logo's green, ocean blue and orange. */
 :root {
   --ink: #13263a; --night: #0b1626; --panel: #172b45; --line: #2b4566;
   --text: #eef5ff; --soft: #d6e3f3; --muted: #9fb3cc; --ocean: #3fa9d6; --land: #7cc07a; --sun: #f2a541; --coral: #ef6f5e;
@@ -46,9 +46,11 @@ h2:focus { outline: none; }
 .bar #prev { justify-self: start; }
 .bar #next { justify-self: end; }
 .bar .to-earth { text-align: center; box-shadow: none; }
+.bar-one { display: flex; justify-content: center; } /* only the one button */
 .x { position: absolute; right: 12px; top: 12px; border: 0; background: var(--ink); width: 36px; height: 36px; border-radius: 8px; z-index: 2; }
 
 /* ---------- the Earth ---------- */
+.home .top { backdrop-filter: none; } /* nothing scrolls under it here, and blurring next to moving 3D is slow */
 .home { overflow: hidden; background: radial-gradient(ellipse at 50% 45%, #1b3b66 0%, #0c1a30 52%, #050b16 100%) fixed; }
 .earth { position: relative; height: calc(100vh - var(--top)); height: calc(100dvh - var(--top)); min-height: 380px; overflow: hidden; }
 .planet-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
@@ -59,6 +61,37 @@ h2:focus { outline: none; }
 .welcome h1 { font-family: var(--px); font-size: clamp(14px, 1.8vw, 20px); line-height: 1.6; margin: 0 0 6px; }
 .welcome p { margin: 0; color: var(--soft); }
 .away .welcome, .close-up .welcome, .away .here, .no-3d .welcome { opacity: 0; }
+
+/* ---------- the clock ---------- */
+.clock { position: absolute; right: clamp(14px, 3vw, 32px); top: 22px; z-index: 10; pointer-events: none; width: 232px; font-weight: 700; line-height: 1.35; }
+.ck-name { font-weight: 800; font-size: 15px; } .ck-name .flag { margin-right: 7px; }
+.ck-time { font-family: var(--px); font-size: 22px; line-height: 1.3; } .ck-time small { font-size: 10px; margin: 0 7px; }
+.ck-time i { font-style: normal; animation: ck-tick 2s steps(1) infinite; }
+@keyframes ck-tick { 50% { opacity: 0.35; } }
+.ck-date { font-size: 14px; } .ck-note { text-wrap: balance; font-size: 13px; color: var(--soft); } .ck-note:empty { display: none; }
+.clock canvas { display: block; image-rendering: pixelated; }
+.away:not(.visiting) .clock, .guided.visiting .clock, .no-3d .clock { display: none; }
+#vTime { display: none; }
+.clock { background: #0b1626e6; border: 4px solid var(--sun); box-shadow: 0 0 0 4px var(--ink), 0 10px 24px #0007; padding: 0 0 9px; text-align: center; }
+.clock canvas { width: 224px; height: 80px; border-bottom: 4px solid var(--sun); margin-bottom: 8px; }
+.clock .ck-time { margin: 3px 0 2px; }
+
+/* ---------- the red panda in the corner; its chat box is in panda.css ---------- */
+.panda-btn { position: fixed; z-index: 11; left: 20px; bottom: 18px; border: 0; background: none; padding: 0; display: flex; align-items: flex-end; gap: 6px; transition: opacity 0.3s; }
+.panda-btn canvas { width: 108px; image-rendering: pixelated; filter: drop-shadow(0 6px 8px #0008); transition: transform 0.15s; }
+.panda-btn:hover canvas { transform: translateY(-8px); }
+.panda-btn span { background: #fff8e8; color: var(--ink); font: 400 11px var(--px); padding: 12px; margin-bottom: 78px; box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--sun); animation: bob 2s steps(4) infinite; }
+@keyframes bob { 50% { transform: translateY(-6px); } }
+/* telling who lives where: beside the panda, and the mouse goes through it, so it never blocks the Earth */
+.panda-btn.talking span { position: absolute; left: 118px; bottom: 78px; margin: 0; width: max-content; max-width: 250px; font: 700 16px/1.4 var(--body); text-align: left; padding: 10px 14px; pointer-events: none; animation: g-pop 0.3s cubic-bezier(.2, 1.5, .4, 1); }
+.panda-btn.talking span::after { content: ''; position: absolute; left: -12px; bottom: 12px; width: 12px; height: 12px; background: #fff8e8; box-shadow: 0 -3px var(--ink), 0 3px var(--ink), -3px 0 var(--ink); } /* points at the panda */
+.panda-btn.talking b { font-weight: 800; color: #b3400f; }
+.guided .panda-btn, .chatting .panda-btn { display: none; } /* the guide is a red panda too */
+.visiting .panda-btn span { display: none; }
+.chatting .welcome { opacity: 0; }
+@media (min-width: 1000px) { .chatting .earth { margin-left: 440px; } } /* the Earth moves over, so the box covers nothing */
+@media (max-width: 1299px) { .chatting .clock { display: none; } .chatting #vTime:not(:empty) { display: block; } .chatting .vhead p:has(+ #vTime:not(:empty)) { padding-bottom: 0; border-radius: 0; } }
+@media (max-width: 999px) { .visiting .panda-btn { display: none; } } /* no room beside the animals */
 
 /* one dot per area, and one name at a time */
 .dots { position: absolute; inset: 0; z-index: 6; pointer-events: none; overflow: hidden; }
@@ -109,16 +142,13 @@ h2:focus { outline: none; }
 .tools > :empty { display: none; }
 .goto { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
 .goto:empty { display: none; }
-.in-countries { margin-top: 10px; }
-.in-countries summary { cursor: pointer; font-weight: 800; color: var(--soft); }
-.in-countries .chip { font-size: 13px; padding: 3px 9px; }
 
 .tip { position: fixed; left: 0; top: 0; pointer-events: none; background: #0b1626f0; border: 2px solid var(--line); border-radius: 10px; padding: 5px 10px; font-weight: 800; font-size: 14px; transform: translate(14px, 14px); z-index: 40; white-space: nowrap; opacity: 0; transition: opacity 0.12s; }
 .tip.on { opacity: 1; }
 .tip small { display: block; font-weight: 700; color: var(--muted); font-size: 12px; }
 
 /* ---------- side panel ---------- */
-.panel { position: absolute; right: 16px; top: 16px; bottom: 16px; width: min(380px, calc(100% - 32px)); background: #12223af0; backdrop-filter: blur(8px); border: 2px solid var(--line); border-radius: 18px;
+.panel { position: absolute; right: 16px; top: 16px; bottom: 16px; width: min(380px, calc(100% - 32px)); background: #12223af7; border: 2px solid var(--line); border-radius: 18px;
   padding: 18px 16px; overflow: auto; overscroll-behavior: contain; transform: translateX(115%); visibility: hidden; transition: transform 0.5s cubic-bezier(.2, .8, .2, 1), visibility 0.5s; z-index: 12; }
 .panel.open { transform: none; visibility: visible; }
 .panel h2 { font-family: var(--px); font-size: 13px; line-height: 1.7; margin: 0 44px 4px 0; color: var(--sun); overflow-wrap: anywhere; }
@@ -151,7 +181,6 @@ h2:focus { outline: none; }
 .toast.show { transform: translate(-50%, 0); opacity: 1; }
 
 /* ---------- animal page ---------- */
-.animal { max-width: 1400px; margin: 0 auto; padding: 18px clamp(12px, 3vw, 32px) 100px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .viewer { position: sticky; top: calc(var(--top) + 14px); border-radius: 16px; overflow: hidden; border: 2px solid var(--line); background: var(--bg, linear-gradient(#8fc7e8, #e8f1df)); }
 .stage3d { display: block; width: 100%; height: min(66vh, 600px); cursor: grab; touch-action: pan-y; }
 .stage3d:active { cursor: grabbing; }
@@ -159,17 +188,6 @@ h2:focus { outline: none; }
 .viewer .credit3d { left: 12px; right: auto; }
 .vbar { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; background: #0b1626cc; padding: 6px; border-radius: 12px; width: max-content; max-width: calc(100% - 20px); }
 .vbar .chip { font-size: 13px; padding: 5px 10px; }
-.side h1 { font-family: var(--px); font-size: clamp(15px, 2vw, 21px); line-height: 1.5; margin: 0; }
-.side .sci { color: var(--muted); font-style: italic; margin: 2px 0 6px; }
-.side .kind { font-family: var(--px); font-size: 9px; color: var(--sun); margin: 0 0 8px; }
-.card { background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 16px; margin-top: 14px; }
-.card h2 { font-family: var(--px); font-size: 11px; line-height: 1.5; margin: 0 0 10px; color: var(--sun); }
-.card h3 { font-size: 15px; margin: 14px 0 2px; }
-.card p { margin: 0; }
-.iucn { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 12px; }
-.iucn span { font-size: 12px; font-weight: 800; padding: 2px 6px; border-radius: 5px; background: var(--panel); color: var(--muted); }
-.iucn .on { background: var(--c); color: var(--ink); }
-.iucn b { margin-left: 6px; }
 .stage { scroll-margin-top: calc(var(--top) + 14px); position: relative; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: var(--ink); }
 /* Photos are never cropped (a tall photo of a giraffe would lose its head): the whole photo shows, on a blurred copy of itself. */
 .stage::before { content: ''; position: absolute; inset: -24px; background: var(--photo, none) center / cover; filter: blur(16px) brightness(0.6); }
@@ -187,12 +205,7 @@ h2:focus { outline: none; }
 .meter span { display: block; height: 100%; width: 0; background: var(--land); transition: width 0.15s; }
 .credit { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .credit:not(:empty) { margin-top: 8px; }
-.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-.stats div { background: var(--night); border-radius: 8px; padding: 8px 10px; font-weight: 700; }
-.stats span { display: block; font-size: 12px; color: var(--muted); }
 .size-cv { width: 100%; border-radius: 8px; image-rendering: pixelated; display: block; margin: 14px 0 6px; }
-.facts { margin: 0; padding-left: 20px; }
-.facts li + li { margin-top: 6px; }
 .wiki { color: var(--soft); }
 .wiki cite { display: block; font-size: 13px; color: var(--muted); margin-top: 8px; }
 .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-top: 10px; }
@@ -236,6 +249,21 @@ h2:focus { outline: none; }
 .opts .wrong { background: #7a2f35; border-color: var(--coral); }
 .nearby .cards { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); margin-top: 0; }
 
+/* ---------- the red panda cheers for a new animal (js/cheer.js) ---------- */
+.cheer { position: fixed; z-index: 24; left: clamp(12px, 3vw, 32px); bottom: 82px; display: flex; align-items: center; gap: 24px; max-width: min(440px, calc(100vw - 28px)); cursor: pointer; animation: c-in 0.6s ease-out; }
+.cheer canvas { flex: none; width: 108px; image-rendering: pixelated; filter: drop-shadow(0 8px 10px #0008); animation: c-jump 0.62s ease-in-out 0.6s 6; }
+.cheer p { position: relative; margin: 0; background: #fff8e8; color: var(--ink); padding: 12px 16px; font-size: 17px; font-weight: 700; line-height: 1.4; box-shadow: 0 0 0 4px var(--ink), 0 0 0 8px var(--sun), 0 16px 30px 6px #0009; }
+.cheer p:empty { visibility: hidden; }
+.cheer p::after { content: ''; position: absolute; left: -14px; top: calc(50% - 7px); width: 14px; height: 14px; background: #fff8e8; box-shadow: 0 -4px var(--ink), 0 4px var(--ink), -4px 0 var(--ink); }
+.cheer b { display: block; font-size: 19px; font-weight: 800; color: #b3400f; }
+.cheer.bye { animation: c-out 0.4s ease-in forwards; }
+.c-bits { position: absolute; left: 54px; top: 40%; pointer-events: none; }
+.c-bits i { position: absolute; width: var(--s); height: var(--s); opacity: 0; animation: c-up var(--t) cubic-bezier(.15, .7, .4, 1) var(--d); }
+@keyframes c-in { from { transform: translateY(260px); } 70% { transform: translateY(-22px); } }
+@keyframes c-out { to { transform: translateY(320px); } }
+@keyframes c-jump { 0%, 100% { transform: none; } 45% { transform: translateY(-26px); } }
+@keyframes c-up { 0% { opacity: 1; transform: none; } 45% { opacity: 1; transform: translate(calc(var(--x) * 0.8), var(--y)) rotate(180deg); } 100% { opacity: 0; transform: translate(var(--x), 120px) rotate(540deg); } }
+
 /* ---------- first-visit guide: the red panda and its chat box ---------- */
 .guide { --box: #fff8e8; --edge: #13263a; --head: var(--sun);
   position: absolute; z-index: 20; left: 12px; right: 12px; bottom: 28px; margin: 0 auto; width: min(620px, calc(100% - 24px)); display: flex; align-items: center; gap: 30px; }
@@ -275,16 +303,11 @@ h2:focus { outline: none; }
 .visiting .g-panda, .away .g-panda, body > .guide .g-panda { width: 108px; }
 .visiting .panel.open ~ .guide { display: none; }
 body > .guide { position: fixed; bottom: 82px; left: clamp(12px, 3vw, 32px); right: auto; width: min(560px, calc(50vw - 24px)); }
-.guided .vbar { bottom: auto; top: 46px; } /* the guide stands where the 3D buttons are */
+.guided .vbar, .cheering .vbar { bottom: auto; top: 46px; } /* the guide stands where the 3D buttons are */
 .guided .toast { bottom: auto; top: calc(var(--top) + 12px); }
 .guide-glow { animation: g-glow 1.6s ease-in-out infinite; }
 @keyframes g-glow { 0%, 100% { box-shadow: 0 0 0 0 #f2a54100; } 50% { box-shadow: 0 0 0 5px #f2a541d9; } }
 
-@media (max-width: 900px) {
-  .animal { grid-template-columns: 1fr; }
-  .viewer { position: relative; top: 0; }
-  .stage3d { height: min(56vh, 460px); }
-}
 @media (max-width: 720px) {
   :root { --top: 60px; }
   .top { gap: 8px; }
@@ -299,6 +322,14 @@ body > .guide { position: fixed; bottom: 82px; left: clamp(12px, 3vw, 32px); rig
   .cards { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
   .welcome { left: 0; right: 0; margin: 0 auto; text-align: center; top: 14px; }
   .here { font-size: 16px; }
+  .clock { top: auto; bottom: 14px; right: 14px; } /* below the Earth, beside the panda; in a place, the time is under its name */
+  .visiting .clock, .guided .clock, .away .panda-btn { display: none; }
+  .panda-btn { left: 10px; bottom: 12px; flex-direction: column; align-items: flex-start; gap: 12px; } .panda-btn canvas { width: 81px; order: 1; } .panda-btn span { margin: 0 0 0 6px; font-size: 9px; padding: 8px; }
+  .panda-btn.talking span { left: 6px; bottom: 108px; max-width: calc(100vw - 32px); font-size: 15px; padding: 8px 12px; }
+  .panda-btn.talking span::after { left: 24px; bottom: -12px; box-shadow: -3px 0 var(--ink), 3px 0 var(--ink), 0 3px var(--ink); }
+  .visiting #vTime:not(:empty) { display: block; }
+  .vhead p:has(+ #vTime:not(:empty)) { padding-bottom: 0; border-radius: 0; }
+  .clock { width: 216px; padding-bottom: 6px; } .clock canvas { width: 208px; height: 58px; object-fit: cover; object-position: 50% 45%; margin-bottom: 5px; } .clock .ck-time { font-size: 16px; } .clock .ck-date { font-size: 13px; }
   .vhead { top: 10px; }
   .dock { bottom: 10px; gap: 8px; }
   .tray { padding: 8px; flex-wrap: wrap; justify-content: center; }
@@ -309,7 +340,8 @@ body > .guide { position: fixed; bottom: 82px; left: clamp(12px, 3vw, 32px); rig
 }
 @media (max-width: 900px) {
   body > .guide { left: 12px; width: min(560px, calc(100% - 24px)); }
-  .guided .vbar { top: auto; bottom: 12px; }
+  .guided .vbar, .cheering .vbar { top: auto; bottom: 12px; }
+  .cheer { gap: 20px; } .cheer canvas { width: 81px; } .cheer p { font-size: 15px; padding: 10px 12px; } .cheer b { font-size: 17px; }
 }
 @media (max-width: 720px) {
   .guide, .visiting .guide, .away:not(.visiting) .guide, body > .guide { left: 8px; right: 16px; width: auto; margin: 0; gap: 22px; }
@@ -340,6 +372,10 @@ body > .guide { position: fixed; bottom: 82px; left: clamp(12px, 3vw, 32px); rig
   .dock { bottom: 8px; gap: 6px; }
   .to-earth { padding: 10px 16px; }
 }
+@media (max-height: 740px) and (max-width: 720px), (max-height: 480px) { .clock canvas { display: none; } .clock { padding-top: 6px; } } /* small screens: only the time */
+@media (min-height: 741px) and (max-width: 720px) { .panda-btn.talking span { bottom: 158px; } } /* above the clock */
 @media (max-width: 400px) { .play-link span { display: none; } }
+@media (max-width: 359px) { .clock { width: 200px; right: 8px; } }
+@media (max-height: 480px) and (min-width: 560px) { .panda-btn canvas { width: 81px; } .panda-btn span { margin-bottom: 50px; font-size: 9px; padding: 8px; } .panda-btn.talking span { left: 90px; bottom: 50px; margin: 0; max-width: 190px; font-size: 14px; } }
 @media (max-width: 460px) { #allBtn, .home .dex-link .found { display: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }

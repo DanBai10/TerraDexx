@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Photo finder — TerraDexx</title>
+  <style>
+    body { margin: 8px; background: #10223b; color: #eef4ff; font: 600 12px system-ui, sans-serif; }
+    #out { display: flex; flex-wrap: wrap; gap: 8px; }
+    figure { margin: 0; width: 230px; overflow-wrap: anywhere; }
+    img { width: 230px; height: 170px; object-fit: contain; background: #000; display: block; }
+    b { color: #f7a93b; font-size: 15px; } small { color: #b9c9de; font-weight: 400; }
+  </style>
+</head>
+<body>
+  <!-- Dev page: candidate photos and videos from Wikimedia Commons for a new animal, uncropped.
+       ?q=Pithecophaga jefferyi (scientific name), &videos=1 for videos, &page=2 for more. Look at each one before using it. -->
+  <div id="out">Loading…</div>
+  <script type="module">
+    const p = new URLSearchParams(location.search), q = p.get('q'), video = p.has('videos'), PER = 20, out = document.getElementById('out');
+    const esc = s => String(s ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+    const text = html => new DOMParser().parseFromString(html || '', 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
+    const res = await fetch('https://commons.wikimedia.org/w/api.php?' + new URLSearchParams({
+      action: 'query', format: 'json', origin: '*', generator: 'search', gsrnamespace: '6', gsrlimit: String(PER), gsroffset: String(((+p.get('page') || 1) - 1) * PER),
+      gsrsearch: `"${q}" filetype:${video ? 'video' : 'bitmap filew:>1000'}`, prop: 'videoinfo', viprop: 'url|size|mime|extmetadata', viurlwidth: '500',
+      viextmetadatafilter: 'Artist|LicenseShortName|ImageDescription|DateTimeOriginal',
+    }));
+    const pages = Object.values((await res.json()).query?.pages || {}).sort((a, b) => a.index - b.index);
+    window.FILES = pages.map(x => x.title.replace(/^File:/, ''));
+    out.innerHTML = pages.map((x, i) => {
+      const v = x.videoinfo[0], m = v.extmetadata || {};
+      return `<figure><img src="${esc(v.thumburl)}" alt=""><b>${i + 1}</b> ${esc(window.FILES[i])}<br><small>${v.width}×${v.height}${v.duration ? `, ${Math.round(v.duration)} s` : ''}, ${esc(m.LicenseShortName?.value)}, ${esc(text(m.Artist?.value).slice(0, 50))}<br>${esc(text(m.ImageDescription?.value).slice(0, 130))}</small></figure>`;
+    }).join('') || 'Nothing found.';
+    document.body.dataset.ready = 1;
+  </script>
+</body>
+</html>

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeAnimal, addLights, hash } from './lowpoly.js';
+import { keepSmooth } from './smooth.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const flat = c => new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.9 });
@@ -107,8 +108,8 @@ const SETS = { land: island, water: seabed, sky: skyland };
 
 // ---------- the viewer ----------
 export function createStage(container) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  const smooth = keepSmooth(renderer);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const canvas = renderer.domElement;
@@ -121,6 +122,7 @@ export function createStage(container) {
   const controls = new OrbitControls(camera, canvas);
   Object.assign(controls, { enableDamping: true, dampingFactor: 0.08, enablePan: false, minDistance: 1.6, maxDistance: 6.5, autoRotate: true, autoRotateSpeed: 1.1, rotateSpeed: 0.7 });
   controls.target.set(0, 0.6, 0);
+  canvas.style.touchAction = 'pan-y'; // a finger going up or down still scrolls the page
   let idle;
   controls.addEventListener('start', () => { controls.autoRotate = false; clearTimeout(idle); goal = null; });
   controls.addEventListener('end', () => { clearTimeout(idle); idle = setTimeout(() => { controls.autoRotate = true; }, 4000); });
@@ -160,12 +162,19 @@ export function createStage(container) {
   function zoomBy(f) { const d = camera.position.clone().sub(controls.target); d.multiplyScalar(1 / f); d.clampLength(controls.minDistance, controls.maxDistance); camera.position.copy(controls.target).add(d); }
 
   let last = performance.now(), t = 0, raf = 0, w = 0, h = 0;
+  const shift = { x: 0, y: 0, toX: 0, toY: 0 }; // moves the picture sideways or up (a part of the width / height), to leave room for text
   const sph = new THREE.Spherical();
   function loop(now) {
     raf = requestAnimationFrame(loop);
+    smooth(now - last);
     const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
     const r = container.getBoundingClientRect();
     if (r.width !== w || r.height !== h) { w = r.width; h = r.height; renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.fov = camera.aspect >= 1 ? 32 : Math.min(60, 2 * Math.atan(Math.tan(16 * Math.PI / 180) / camera.aspect) * 180 / Math.PI); camera.updateProjectionMatrix(); }
+    if (shift.x !== shift.toX || shift.y !== shift.toY || (shift.x || shift.y) && shift.w !== w + h) {
+      for (const [k, to] of [['x', 'toX'], ['y', 'toY']]) shift[k] = Math.abs(shift[to] - shift[k]) < 0.001 ? shift[to] : shift[k] + (shift[to] - shift[k]) * Math.min(1, dt * 4);
+      shift.w = w + h;
+      if (shift.x || shift.y) camera.setViewOffset(w, h, -shift.x * w, shift.y * h, w, h); else camera.clearViewOffset();
+    }
     if (goal) {
       sph.setFromVector3(camera.position.clone().sub(controls.target));
       let dth = goal.theta - sph.theta; dth = Math.atan2(Math.sin(dth), Math.cos(dth));
@@ -173,7 +182,7 @@ export function createStage(container) {
       camera.position.copy(controls.target).add(V().setFromSpherical(sph));
       if (Math.abs(dth) < 0.002 && Math.abs(goal.phi - sph.phi) < 0.002) goal = null;
     }
-    controls.update();
+    controls.update(dt);
     if (animal) animal.update(t, dt, moving);
     if (set) {
       set.tick?.(t, dt);
@@ -187,6 +196,7 @@ export function createStage(container) {
   raf = requestAnimationFrame(loop);
   return {
     setAnimal, view, zoomBy,
+    shiftBy(x, y = 0, now = false) { shift.toX = x; shift.toY = y; if (now) { shift.x = x; shift.y = y; shift.w = 0; } },
     setMoving(on) { moving = on; },
     get moving() { return moving; },
     destroy() { cancelAnimationFrame(raf); renderer.dispose(); canvas.remove(); },

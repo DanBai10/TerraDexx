@@ -14,6 +14,10 @@ export const HABITATS = {
 const add = (list, habitat) => list.map(a => ({ group: 'Mammal', ...a, hab: habitat, home: HOME[a.id] }));
 export const SPECIES = [...add(LAND, 'land'), ...add(WATER, 'water'), ...add(SKY, 'sky')];
 export const byId = id => SPECIES.find(a => a.id === id);
+// Is there a real number for its speed, weight or lifespan?
+export const knows = (a, way) => a.bars[way] > 0 && !/^not known/.test(a.stats[way]);
+// The name inside a sentence: "the African elephant".
+export const the = a => `the ${a.name.split(' ').map(w => (/^(African|Bornean|Philippine)$/.test(w) ? w : w.toLowerCase())).join(' ')}`;
 
 // The animals of one habitat, everywhere (no area) or in one area of the Earth.
 export const whoLives = (hab, area = null) => SPECIES.filter(a => a.hab === hab && (!area || a.home.areas.includes(area.key)));
@@ -47,7 +51,7 @@ export const SORTS = [['az', 'A–Z'], ['speed', 'Fastest'], ['weight', 'Heavies
 export function refine(list, { diet = '', group = '', risk = false, sort = '' } = {}) {
   const out = list.filter(a => (!diet || a.stats.diet.startsWith(diet)) && (!group || a.group === group) && (!risk || AT_RISK.includes(a.statusCode)));
   if (sort === 'az') out.sort((a, b) => a.name.localeCompare(b.name));
-  else if (sort) out.sort((a, b) => b.bars[sort] - a.bars[sort]);
+  else if (sort) out.sort((a, b) => (b.bars[sort] || 0) - (a.bars[sort] || 0));
   return out;
 }
 export const sortNote = (a, sort) => ({

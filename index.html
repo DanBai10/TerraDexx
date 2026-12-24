@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TerraDex — interactive species encyclopedia</title>
+  <title>TerraDexx — interactive species encyclopedia</title>
   <meta name="description" content="Spin a 3D Earth, tap a place, land there, and meet its animals in 3D. Rub away the pixels to reveal the real animal and learn about it.">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:ital,wght@0,400;0,700;0,800;1,400&display=swap" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/Nunito.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/PressStart2P.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
   <link rel="preload" href="assets/fonts/TwemojiCountryFlags.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/earth.css">
   <link rel="preload" href="assets/map/countries-50m.json" as="fetch" crossorigin>
@@ -16,12 +16,12 @@
 </head>
 <body class="home">
   <header class="top">
-    <a class="logo" href="./" aria-label="TerraDex home"><img src="assets/logo.svg" alt="TerraDex" width="78" height="60"></a>
+    <a class="logo" href="./" aria-label="TerraDexx home"><img src="assets/logo.svg" alt="TerraDexx" width="86" height="60"></a>
     <form class="search" id="searchForm" role="search">
       <input id="search" type="search" placeholder="Search animals or countries…" aria-label="Search animals or countries" autocomplete="off">
     </form>
     <button class="chip" id="allBtn">All animals</button>
-    <button class="chip" id="aboutBtn" aria-label="About TerraDex">?</button>
+    <button class="chip" id="aboutBtn" aria-label="About TerraDexx">?</button>
     <a class="chip play-link" href="play.html" aria-label="Play Hide and seek">▶<span> Play</span></a>
     <a class="chip dex-link" href="dex.html">My Dex <span class="found" id="found" title="Animals found"></span></a>
   </header>
@@ -32,6 +32,7 @@
       <h1>Where to?</h1>
       <p>Spin the Earth and tap a country or sea to land there. Zoom in for small countries. Grey countries have no animals yet.</p>
     </div>
+    <div class="clock" id="clock"></div>
     <nav class="dots" id="dots" aria-label="Places to visit"></nav>
     <div class="here" id="here" aria-hidden="true"></div>
 
@@ -40,6 +41,7 @@
       <div class="vhead">
         <h1 id="vTitle" tabindex="-1"></h1>
         <p id="vSub"></p>
+        <p id="vTime"></p>
         <div class="habs" id="habs" role="group" aria-label="Habitat"></div>
       </div>
       <div class="dock">
@@ -66,17 +68,19 @@
 
   <dialog class="about" id="about" aria-labelledby="aTitle">
     <button class="x" aria-label="Close" data-close>✕</button>
-    <h2 id="aTitle">About TerraDex</h2>
-    <p>An interactive species encyclopedia. The goal is to add every animal on Earth, step by step. Land comes first; the sea and the sky have one test animal each for now.</p>
+    <h2 id="aTitle">About TerraDexx</h2>
+    <p>An interactive species encyclopedia. The goal is to add every animal on Earth, step by step. Well-known animals come first.</p>
     <ol>
       <li><b>Explore:</b> spin the Earth, tap a country or a sea, and pick one of its animals.</li>
       <li><b>Rub:</b> scratch away the pixels to reveal a real photo.</li>
       <li><b>Learn:</b> read the facts and win a quiz star.</li>
       <li><b>Play:</b> find the hidden animal in <a href="play.html">Hide and seek</a>.</li>
+      <li><b>Compare:</b> put <a href="compare.html">two animals side by side</a>.</li>
       <li><b>Collect:</b> fill <a href="dex.html">My Dex</a> with every animal you find.</li>
     </ol>
     <p><button class="chip" id="tourBtn">Show me around</button></p>
-    <p><a href="savanna.html">Open the classic pixel savanna →</a></p>
+    <p><a href="about.html">Read more about TerraDexx →</a></p>
+    <p><a href="privacy.html">Privacy: no accounts, no ads, no tracking →</a></p>
     <p class="small">Photos and live summaries come from <a href="https://www.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> and
       <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a> under their own licences. Conservation status: <a href="https://www.iucnredlist.org/" target="_blank" rel="noopener">IUCN Red List</a>.
       3D with <a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a>; wolf, fox and eagle models by Quaternius (CC0). Country map: <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a> (public domain); its borders are only a guide. Flags: <a href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener">Twemoji</a> (CC-BY 4.0).</p>
