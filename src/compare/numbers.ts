@@ -1,5 +1,5 @@
 // The rules for comparing two animals, and the sentences about it. No React here. Tested by numbers.test.ts (`npm test`).
-import { knows, the } from '../../js/species.js';
+import { knows, the } from '../../js/data/species.js';
 import type { Animal } from '../types';
 
 export type Way = 'speed' | 'weight' | 'lifespan';

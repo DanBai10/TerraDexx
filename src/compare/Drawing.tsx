@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { frame } from '../../js/animals.js';
-import { snapshot } from '../../js/lowpoly.js';
+import { frame } from '../../js/data/animals.js';
+import { snapshot } from '../../js/world/lowpoly.js';
 import type { Animal } from '../types';
 
 export interface Pose { moving?: boolean; i?: number }

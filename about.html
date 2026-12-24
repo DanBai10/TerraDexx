@@ -49,9 +49,9 @@
   </main>
   <nav class="bar bar-one" aria-label="Move around"><a class="btn to-earth" href="./">🌍 Back to Earth</a></nav>
   <script type="module">
-    import { SPECIES } from './js/species.js';
-    import { frame } from './js/animals.js';
-    import { QUIZZES } from './js/quizzes.js';
+    import { SPECIES } from './js/data/species.js';
+    import { frame } from './js/data/animals.js';
+    import { QUIZZES } from './js/data/quizzes.js';
     document.getElementById('nAnimals').textContent = SPECIES.length;
     document.getElementById('nQuestions').textContent = Object.values(QUIZZES).flat().length;
     // eight different animals on every visit

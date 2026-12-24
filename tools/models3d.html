@@ -3,7 +3,7 @@
 <!-- Dev page: every 3D animal model at once. ?ids=lion,zebra  ?yaw=1.2  ?high=-4 (look from below)  ?move -->
 <body style="margin:0;background:linear-gradient(#9fd3f0,#eaf5e4)"><canvas id="c" style="width:100vw;height:100vh;display:block"></canvas><script type="module">
 import * as THREE from 'three';
-import { makeAnimal, addLights } from '../js/lowpoly.js';
+import { makeAnimal, addLights } from '../js/world/lowpoly.js';
 const ids = (new URLSearchParams(location.search).get('ids') || 'lion,elephant,giraffe,zebra,fox,panda,kangaroo,wolf,dolphin,jelly,leatherback,spermwhale,angler,dumbo,snailfish,hummingbird,tern,eagle,swift,goose,vulture').split(',');
 const moving = location.search.includes('move');
 const yaw = +(new URLSearchParams(location.search).get('yaw') || 0.6);

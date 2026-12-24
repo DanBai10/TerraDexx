@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { SPECIES } from '../../js/species.js';
+import { SPECIES } from '../../js/data/species.js';
 import { BackBar, TopBar } from '../Frame';
 import type { Animal } from '../types';
 import { rememberWayBack } from '../wayBack';

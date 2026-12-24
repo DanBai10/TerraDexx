@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SPECIES, byId } from '../../js/species.js';
+import { SPECIES, byId } from '../../js/data/species.js';
 import type { Animal } from '../types';
 import { candles, compare, laneOf, pairFrom, plural, round, rows, sentence, tilt, weightSentence, type Way } from './numbers.ts';
 

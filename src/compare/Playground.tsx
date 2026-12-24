@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { calm } from '../../js/ui.js';
+import { calm } from '../../js/parts/ui.js';
 import type { Animal } from '../types';
 import { Drawing, paint } from './Drawing';
 import { candles, compare, laneOf, sentence, tilt, weightSentence, yearsPerCandle } from './numbers';

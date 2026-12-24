@@ -30,10 +30,10 @@
   <a class="pc-try" href="../">▶ Try it on the Earth</a>
   <div class="pc-grid" id="grid"></div>
   <script type="module">
-    import { createStage } from '../js/panda-stage.js';
-    import { SCENES, homeOf } from '../js/panda-scenes.js';
-    import { SPECIES } from '../js/species.js';
-    import { $, esc, calm } from '../js/ui.js';
+    import { createStage } from '../js/panda/panda-stage.js';
+    import { SCENES, homeOf } from '../js/panda/panda-scenes.js';
+    import { SPECIES } from '../js/data/species.js';
+    import { $, esc, calm } from '../js/parts/ui.js';
     const homes = Object.entries(SCENES).map(([id, s]) => ({ id, ...s, list: SPECIES.filter(a => homeOf(a.id) === id) }));
     $('#count').textContent = `${SPECIES.length} animals share ${homes.length - 1} homes, so a new animal can use a home that is already here. Tap a name to see it.`;
     $('#grid').innerHTML = homes.map(s => `<section class="pc-home" style="--head:${s.head}"><h2>${s.name}</h2><div class="pc-scene"><canvas class="scene"></canvas><span class="s-panda"><canvas></canvas></span></div>

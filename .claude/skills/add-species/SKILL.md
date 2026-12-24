@@ -12,7 +12,7 @@ Nothing is merged until a person has seen the result and said yes.
 The two helpers are in `.claude/agents/`. If they are not in your list of agents, start a general agent and tell it to read and follow that file.
 
 ## 1. Prepare
-- Check that the animal is not already in `js/species.js`. Pick a short `id` in small letters.
+- Check that the animal is not already in `js/data/species.js`. Pick a short `id` in small letters.
 - Make a branch `species/<id>` from an up-to-date `main`.
 - Never install or download anything (models, fonts, tools) without asking first. Photos are only linked, not saved.
 
@@ -34,13 +34,13 @@ Copy the shape of a neighbour in the same file. The id must be the same everywhe
 
 | What | Where |
 |---|---|
-| Text, numbers and pixel drawing | `js/animals.js` (land), `js/water.js` or `js/sky.js` |
-| Home: a point and country codes | `HOME` in `js/places.js`, **at the end** (the order is the dex number) |
-| 5 quiz questions | `QUIZZES` in `js/quizzes.js` |
-| 3D model | `js/lowpoly.js`: a body plan in `R`, or a repainted model in `READY` |
-| Reveal photo and gallery | `PHOTO` and `MEDIA` in `js/media.js` |
-| Height next to a person (land only) | `FIGURE_M` in `js/size.js` |
-| The red panda | take the animal out of `MISSING` in `js/panda-brain.js`, and add its home to a list in `js/panda-scenes.js` |
+| Text, numbers and pixel drawing | `js/data/animals.js` (land), `js/data/water.js` or `js/data/sky.js` |
+| Home: a point and country codes | `HOME` in `js/data/places.js`, **at the end** (the order is the dex number) |
+| 5 quiz questions | `QUIZZES` in `js/data/quizzes.js` |
+| 3D model | `js/world/lowpoly.js`: a body plan in `R`, or a repainted model in `READY` |
+| Reveal photo and gallery | `PHOTO` and `MEDIA` in `js/data/media.js` |
+| Height next to a person (land only) | `FIGURE_M` in `js/parts/size.js` |
+| The red panda | take the animal out of `MISSING` in `js/panda/panda-brain.js`, and add its home to a list in `js/panda/panda-scenes.js` |
 
 Writing rules:
 - short, simple sentences a seven-year-old can follow

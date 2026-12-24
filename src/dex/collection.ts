@@ -1,7 +1,7 @@
 // The data behind My Dex: the numbers, what is found and what is new. No React here.
-import { HABITATS, SPECIES } from '../../js/species.js';
-import { HOME, findPlace } from '../../js/places.js';
-import { hasStar, isFound } from '../../js/progress.js';
+import { HABITATS, SPECIES } from '../../js/data/species.js';
+import { HOME, findPlace } from '../../js/data/places.js';
+import { hasStar, isFound } from '../../js/parts/progress.js';
 import type { Animal } from '../types';
 
 // An animal's number is its place in HOME (places.js), so it never changes as long as new animals go at the end there.

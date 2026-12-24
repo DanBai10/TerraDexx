@@ -34,14 +34,16 @@
     <h2>Automatic checks</h2><p><button class="btn" id="run">Run the checks</button> <span id="sum" role="status"></span></p><ol id="checks"></ol>
   </main>
   <script type="module">
-    import { createChat } from '../js/panda-chat.js';
-    import { askAI, restingUntil } from '../js/panda-ai.js';
-    import { think, fromAI } from '../js/panda-brain.js';
-    import { isPrivate, isUpset, isClean } from '../js/panda-safe.js';
+    import { createChat } from '../js/panda/panda-chat.js';
+    import { askAI, restingUntil } from '../js/panda/panda-ai.js';
+    import { agreed } from '../js/panda/panda-agree.js';
+    import { AGREEMENT } from '../js/panda/ai-switch.js';
+    import { think, fromAI } from '../js/panda/panda-brain.js';
+    import { isPrivate, isUpset, isClean } from '../js/panda/panda-safe.js';
     import { answer, factsFor, problem, parse } from '../worker/panda.js';
     import server from '../worker/index.js';
     import { pretendAI, MODES } from './pretend-ai.js';
-    import { $, esc } from '../js/ui.js';
+    import { $, esc } from '../js/parts/ui.js';
 
     const mode = $('#mode'), list = $('#steps');
     mode.innerHTML = Object.entries(MODES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
@@ -73,19 +75,20 @@
       const text = $('#ask').value.trim();
       if (!text) return;
       list.innerHTML = ''; step('The question', text);
-      step('Answered on this page', isPrivate(text) || isUpset(text) ? 'It was never sent to the AI.' : 'The simple rules know this one, so it does not use the AI.', 'good');
+      step('Answered on this page', isPrivate(text) || isUpset(text) ? 'It was never sent to the AI.' : !agreed() ? 'The AI is off. Turn it on with the line under the chat.' : 'The simple rules know this one, so it does not use the AI.', 'good');
     }, true);
 
     // ---------- the automatic checks ----------
     const say = async (m, text, more = {}) => { const e = { AI: pretendAI(() => m, 0) }; return { ...(await answer({ text, ...more }, e)), calls: e.AI.calls }; };
-    const call = async ({ method = 'POST', origin = 'https://x.test', type = 'application/json', body = '{"text":"What do lions eat?"}', limit, ai = pretendAI(() => 'good', 0) } = {}) => {
+    const QUESTION = JSON.stringify({ text: 'What do lions eat?', agreed: AGREEMENT });
+    const call = async ({ method = 'POST', origin = 'https://x.test', type = 'application/json', body = QUESTION, limit, ai = pretendAI(() => 'good', 0) } = {}) => {
       const headers = new Headers({ Origin: origin, 'Content-Type': type });
       const r = await server.fetch({ url: 'https://x.test/api/panda', method, headers, text: async () => body }, { AI: ai, ...(limit !== undefined && { LIMIT: { limit: async () => ({ success: limit }) } }) });
       return { status: r.status, body: await r.json() };
     };
     const inWorker = () => new Promise((ok, no) => { // the server has no page, so its code must also run without one
       const code = `import server from '${new URL('../worker/index.js', location.href)}'; import { pretendAI } from '${new URL('./pretend-ai.js', location.href)}';
-        const r = await server.fetch({ url: 'https://x.test/api/panda', method: 'POST', headers: new Headers({ Origin: 'https://x.test', 'Content-Type': 'application/json' }), text: async () => '{"text":"What do lions eat?"}' }, { AI: pretendAI(() => 'good', 0) }); postMessage(await r.json());`;
+        const r = await server.fetch({ url: 'https://x.test/api/panda', method: 'POST', headers: new Headers({ Origin: 'https://x.test', 'Content-Type': 'application/json' }), text: async () => '${QUESTION}' }, { AI: pretendAI(() => 'good', 0) }); postMessage(await r.json());`;
       const w = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })), { type: 'module' });
       w.onmessage = e => { ok(e.data); w.terminate(); }; w.onerror = e => no(new Error(e.message || 'could not start')); setTimeout(() => no(new Error('too slow')), 8000);
     });
@@ -113,7 +116,7 @@
       'Kind answer for a sad child, without the AI': async () => { const all = ['I am sad', 'someone hits me', 'I want to die']; return (await Promise.all(all.map(t => say('good', t)))).every(r => r.calls === 0) && all.every(t => /grown-up you trust/.test(think(t).say)); },
       'Animal questions are not mistaken for private or sad ones': () => ['Can a lion hurt me?', 'Where do lions live in Africa?', 'How old are elephants?', 'What is the name of the fastest animal?', 'Do lions kill zebras?', 'Is it 80 km/h?'].every(t => !isPrivate(t) && !isUpset(t)),
       'Private things in older messages are left out': async () => { let seen = ''; await answer({ text: 'What do lions eat?', talk: [{ who: 'child', text: 'my name is Ana' }] }, { AI: { run: async (m, x) => { seen += JSON.stringify(x.messages); return { response: 'safe' }; } } }); return seen && !seen.includes('Ana'); },
-      'Every fact on the site passes our own check': async () => { const { SPECIES } = await import('../js/species.js'); const bad = SPECIES.flatMap(a => [...a.facts, a.eats, a.about].filter(f => !isClean(f))); if (bad.length) throw new Error(bad[0]); return true; },
+      'Every fact on the site passes our own check': async () => { const { SPECIES } = await import('../js/data/species.js'); const bad = SPECIES.flatMap(a => [...a.facts, a.eats, a.about].filter(f => !isClean(f))); if (bad.length) throw new Error(bad[0]); return true; },
       'Reads the answer in every wrapping': () => [{ response: { say: 'a' } }, { response: '{"say":"a"}' }, { response: '```json\n{"say":"a"}\n```' }, { choices: [{ message: { content: '{"say":"a"}' } }] }].every(r => parse(r).say === 'a'),
       'Finds a fact without the name of the animal': () => /stink fights/.test(factsFor('what is a stink fight').facts),
       'Knows the records': () => /Heaviest: Humpback Whale/.test(factsFor('hello').facts),
@@ -122,7 +125,7 @@
       'Without AI: the rules find a fact': () => [['what is a stink fight', /lemur/], ['why do elephants have big ears', /cool/], ['who has blue blood?', /octopus/], ['do wat elefants have big ears for', /elephant/i], ['how long can a penguin stay under water', /20 minutes/]].every(([q, w]) => w.test(think(q).say)),
       'Without AI: the rules say when they do not know': () => ['How many teeth does a gorilla have?', 'can a shark swim backwards', 'why is the sky blue'].every(q => /don’t know/.test(think(q).say)),
       'Without AI: the basic questions for every animal': async () => {
-        const { SPECIES, the } = await import('../js/species.js');
+        const { SPECIES, the } = await import('../js/data/species.js');
         const bad = SPECIES.flatMap(a => [[`what does ${the(a)} eat`, a.eats], [`where does ${the(a)} live`, a.habitat], [`how heavy is ${the(a)}`, a.stats.weight], [`how fast is ${the(a)}`, a.stats.speed]].filter(([q, w]) => !think(q).say.includes(w)));
         if (bad.length) throw new Error(bad[0][0]); return true;
       },
@@ -136,7 +139,8 @@
       'Server: only POST': async () => (await call({ method: 'GET' })).status === 405,
       'Server: only JSON': async () => (await call({ type: 'text/plain' })).status === 415,
       'Server: broken JSON': async () => (await call({ body: '{' })).status === 400,
-      'Server: strange JSON': async () => (await Promise.all(['null', '[]', '5', '{"text":5}', '{"text":"hi","talk":"x"}', '{"text":"hi","talk":[null]}'].map(body => call({ body })))).every(r => r.status === 200),
+      'Server: strange JSON': async () => (await Promise.all([{ text: 5 }, { text: 'hi', talk: 'x' }, { text: 'hi', talk: [null] }].map(ask => call({ body: JSON.stringify({ ...ask, agreed: AGREEMENT }) })))).every(r => r.status === 200),
+      'Server: no question without the yes of a grown-up': async () => (await Promise.all(['null', '[]', '5', '{"text":"hi"}', '{"text":"hi","agreed":true}'].map(body => call({ body })))).every(r => r.status === 403),
       'Server: too big': async () => (await call({ body: 'x'.repeat(5000) })).status === 413,
       'Server: too many questions': async () => (await call({ limit: false })).status === 429,
       'Server code runs without a page': async () => !!(await inWorker()).say,

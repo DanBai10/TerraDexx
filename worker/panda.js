@@ -1,18 +1,20 @@
 // The red panda's AI, on the server. answer() gives the AI only facts that are on this site, then checks what comes back.
-// An answer that fails a check is thrown away, and the page uses the simple rules in js/panda-brain.js instead.
-import { SPECIES, byId } from '../js/species.js';
-import { animalsIn, placeIn, homeOf, COUNTRIES } from '../js/panda-brain.js';
-import { matching } from '../js/facts.js';
-import { isPrivate, isUpset, isClean } from '../js/panda-safe.js';
+// An answer that fails a check is thrown away, and the page uses the simple rules in js/panda/panda-brain.js instead.
+import { SPECIES, byId } from '../js/data/species.js';
+import { animalsIn, placeIn, homeOf, COUNTRIES } from '../js/panda/panda-brain.js';
+import { matching } from '../js/panda/facts.js';
+import { isPrivate, isUpset, isClean } from '../js/panda/panda-safe.js';
 import { deepseek } from './deepseek.js';
+import { putAside, correct } from './limits.js';
 
 export const MODEL = 'deepseek-flash'; // chosen after the tests, see docs/ai-panda.md. env.PANDA_MODEL can name another one, such as '@cf/google/gemma-4-26b-a4b-it' (free)
 // These Cloudflare models can think for a long time before they answer. Short answers do not need it.
 const QUICK = { chat_template_kwargs: { enable_thinking: false } }, SETTINGS = { '@cf/google/gemma-4-26b-a4b-it': QUICK, '@cf/zai-org/glm-4.7-flash': QUICK };
-export const GUARD = '@cf/meta/llama-guard-3-8b'; // checks the question and the answer together (at Cloudflare, free)
+const GUARD = '@cf/meta/llama-guard-3-8b'; // checks the question and the answer together (at Cloudflare, free)
 const MAX_TEXT = 200, MAX_TALK = 4, MAX_SAY = 320, MAX_LIST = 40, MAX_CARDS = 4;
-const USED = /\b3036\b|daily free allocation/i; // what Cloudflare says when today's free part is used up
-export const ACTIONS = ['none', 'go', 'meet', 'quiz'];
+const FULL = 'our tokens for today are used up';
+const USED = new RegExp(`\\b3036\\b|daily free allocation|${FULL}`, 'i'); // the first two: what Cloudflare says when today's free part is used up
+const ACTIONS = ['none', 'go', 'meet', 'quiz'];
 
 // ---------- the facts ----------
 const line = a => `- ${a.name} (id ${a.id}): ${a.stats.diet}. Lives in: ${a.home.where}. ${a.bars.speed ? 'Top speed' : 'Speed'}: ${a.stats.speed}. Weight: ${a.stats.weight}. Lives for: ${a.stats.lifespan}. Status: ${a.status}.`;
@@ -47,6 +49,9 @@ Reply with JSON only: {"say": "your answer", "animal": "the id of the animal it 
 Use an action only when the child asks for it. "Visit", "go" and "fly" mean go, also when they name only an animal.`;
 const SCHEMA = { type: 'object', properties: { say: { type: 'string' }, animal: { type: 'string' }, place: { type: 'string' }, action: { type: 'string', enum: ACTIONS } }, required: ['say', 'animal', 'place', 'action'] };
 
+// What the panda said before, in the shape we ask for. As plain words, DeepSeek often sent back an empty answer to the next question.
+const asReply = say => JSON.stringify({ say, animal: animalsIn(say)[0]?.id || '', place: '', action: 'none' });
+
 // ---------- reading and checking what the AI said ----------
 const textOf = r => r?.response ?? r?.choices?.[0]?.message?.content ?? r; // models wrap their answer in different ways
 export function parse(r) {
@@ -72,7 +77,15 @@ export function problem(say, facts, question) {
 
 // ---------- the answer ----------
 // DeepSeek with our key, or Cloudflare's own AI. The test pages have no key: their pretend env.AI plays DeepSeek too.
-const run = (env, model, input) => (model.startsWith('deepseek-') && env.DEEPSEEK_API_KEY ? deepseek(env.DEEPSEEK_API_KEY, model, input) : env.AI.run(model, input));
+async function run(env, model, input) {
+  if (!model.startsWith('deepseek-') || !env.DEEPSEEK_API_KEY) return env.AI.run(model, input);
+  if (!env.DB) throw new Error('no counter, so DeepSeek is not asked'); // never spend money without a limit
+  const aside = await putAside(env, input);
+  if (!aside) throw new Error(FULL);
+  const r = await deepseek(env.DEEPSEEK_API_KEY, model, input);
+  await correct(env, aside, r.usage?.total_tokens);
+  return r;
+}
 const failed = (err, trace) => { const text = String(err?.message || err); trace('error', text); return { why: USED.test(text) ? 'used' : 'ai' }; };
 // ask: { text, talk: [{ who: 'child' | 'panda', text }], about: animal id }. Returns { say, animal, place, action }, or { why } when the simple
 // rules should answer. trace(step, value) is only for the test page. Nothing is saved or logged.
@@ -83,7 +96,7 @@ export async function answer(ask, env, trace = () => {}) {
   const talk = (Array.isArray(ask.talk) ? ask.talk : []).filter(m => typeof m?.text === 'string' && !isPrivate(m.text)).slice(-MAX_TALK).map(m => ({ who: m.who === 'panda' ? 'panda' : 'child', text: m.text.slice(0, MAX_SAY) }));
   const { facts, place, close } = factsFor(text, talk, byId(ask.about) || null);
   trace('facts', facts);
-  const messages = [{ role: 'system', content: `${RULES}\n\nFACTS\n${facts}` }, ...talk.map(m => ({ role: m.who === 'panda' ? 'assistant' : 'user', content: m.text })), { role: 'user', content: text }];
+  const messages = [{ role: 'system', content: `${RULES}\n\nFACTS\n${facts}` }, ...talk.map(m => (m.who === 'panda' ? { role: 'assistant', content: asReply(m.text) } : { role: 'user', content: m.text })), { role: 'user', content: text }];
   const model = env.PANDA_MODEL || MODEL;
   let raw;
   try { raw = await run(env, model, { ...SETTINGS[model], messages, max_tokens: 300, temperature: 0.2, response_format: { type: 'json_schema', json_schema: SCHEMA } }); } catch (err) { return failed(err, trace); }

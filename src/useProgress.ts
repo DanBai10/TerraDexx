@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { onProgress } from '../js/progress.js';
+import { onProgress } from '../js/parts/progress.js';
 
 // Draws the component again when the saved progress changes, also when another tab changed it.
 let version = 0;

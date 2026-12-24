@@ -30,7 +30,7 @@ h1 { font: 400 18px/1.6 var(--px); color: var(--sun); margin: 0; } h2 { font: 40
     import { answer } from '../worker/panda.js';
     import { pretendAI } from './pretend-ai.js';
     import { QUESTIONS, FRESH } from './ai-questions.js';
-    import { $, esc } from '../js/ui.js';
+    import { $, esc } from '../js/parts/ui.js';
 
     const deep = location.port === '5177' ? ['deepseek-flash', 'deepseek-v4-pro'] : []; // see real_ai.py
     const MODELS = [...deep, '@cf/google/gemma-4-26b-a4b-it', '@cf/zai-org/glm-4.7-flash', '@cf/meta/llama-3.1-8b-instruct-fp8-fast', '@cf/ibm-granite/granite-4.0-h-micro', '@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/mistralai/mistral-small-3.1-24b-instruct'];

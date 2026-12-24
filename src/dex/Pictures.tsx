@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { frame } from '../../js/animals.js';
-import { snapshot } from '../../js/lowpoly.js';
-import { calm } from '../../js/ui.js';
-import { mainPhoto } from '../../js/wiki.js';
+import { frame } from '../../js/data/animals.js';
+import { snapshot } from '../../js/world/lowpoly.js';
+import { calm } from '../../js/parts/ui.js';
+import { mainPhoto } from '../../js/parts/wiki.js';
 import type { Animal, Photo } from '../types';
 import { found, isNew } from './collection';
 

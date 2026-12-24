@@ -14,16 +14,16 @@
        The result is also in window.RESULT = { checked, errors, warnings }. -->
   <h1 id="title">Checking…</h1><ul id="list"></ul>
   <script type="module">
-    import { SPECIES } from '../js/species.js';
-    import { HOME, findPlace } from '../js/places.js';
-    import { AREAS, loadWorld } from '../js/areas.js';
-    import { QUIZZES } from '../js/quizzes.js';
-    import { PHOTO, MEDIA } from '../js/media.js';
-    import { commonsFiles } from '../js/wiki.js';
-    import { hasSize } from '../js/size.js';
-    import { frame } from '../js/animals.js';
-    import { PixelGrid } from '../js/pixel.js';
-    import { makeAnimal } from '../js/lowpoly.js';
+    import { SPECIES } from '../js/data/species.js';
+    import { HOME, findPlace } from '../js/data/places.js';
+    import { AREAS, loadWorld } from '../js/data/areas.js';
+    import { QUIZZES } from '../js/data/quizzes.js';
+    import { PHOTO, MEDIA } from '../js/data/media.js';
+    import { commonsFiles } from '../js/parts/wiki.js';
+    import { hasSize } from '../js/parts/size.js';
+    import { frame } from '../js/data/animals.js';
+    import { PixelGrid } from '../js/parts/pixel.js';
+    import { makeAnimal } from '../js/world/lowpoly.js';
 
     const p = new URLSearchParams(location.search), only = p.get('ids')?.split(',');
     const errors = [], warnings = [], list = SPECIES.filter(a => !only || only.includes(a.id));
@@ -46,11 +46,11 @@
       need(/^(Carnivore|Herbivore|Omnivore)/.test(a.stats?.diet || ''), a, 'diet must start with Carnivore, Herbivore or Omnivore');
       need(STATUS[a.statusCode] === a.status, a, `status "${a.status}" does not match ${a.statusCode}`);
       need(a.facts?.length >= 3, a, 'needs at least 3 facts');
-      if (a.hab === 'land') need(hasSize(a), a, 'needs its height in FIGURE_M (js/size.js)');
+      if (a.hab === 'land') need(hasSize(a), a, 'needs its height in FIGURE_M (js/parts/size.js)');
 
       // where it lives
       const h = a.home;
-      if (!h) { errors.push(`${a.id}: no home in js/places.js`); continue; }
+      if (!h) { errors.push(`${a.id}: no home in js/data/places.js`); continue; }
       need(h.areas.length && new Set(h.areas).size === h.areas.length, a, 'home areas are empty or repeated');
       for (const k of h.areas) need(areas.has(k), a, `unknown area "${k}"`);
       for (const k of h.places) need(findPlace(k), a, `unknown place "${k}"`);

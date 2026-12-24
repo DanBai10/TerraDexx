@@ -2,6 +2,8 @@
 .note { max-width: 720px; margin: 0 auto; padding: 22px clamp(14px, 4vw, 32px) 110px; font-size: 17px; }
 .note h1 { font-family: var(--px); font-size: clamp(17px, 2.4vw, 25px); line-height: 1.5; margin: 0 0 6px; color: var(--sun); }
 .note h2 { font-size: 20px; margin: 28px 0 6px; }
+.note section { scroll-margin-top: 90px; }
+.note h3 { font-size: 17px; margin: 18px 0 4px; }
 .note p { margin: 0 0 10px; }
 .note ul { margin: 0 0 10px; padding-left: 22px; }
 .note li { margin: 5px 0; }

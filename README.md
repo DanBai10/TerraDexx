@@ -3,6 +3,7 @@
 <h1 align="center">TerraDexx</h1>
 <p align="center"><i>Interactive species encyclopedia</i></p>
 <p align="center"><b>Spin the Earth. Tap a country. Meet who lives there.</b></p>
+<p align="center"><b><a href="https://terradexx.pages.dev">Open the website: terradexx.pages.dev</a></b></p>
 
 <p align="center"><img src="docs/images/demo.webp" width="720" alt="Demo: spinning the Earth, landing in DR Congo, meeting the lion in 3D and rubbing away its pixels to reveal a real photo"></p>
 
@@ -50,8 +51,8 @@ flowchart LR
   R -.-> X[AI server, built<br>but not switched on]
 ```
 
-- **3D without big files.** Most animals are short recipes in `js/lowpoly.js`, not downloaded models. The pixel art is also drawn by code.
-- **A map you can tap.** `js/countries.js` paints a hidden picture in which each country has its own number, so the page knows at once which country you point at.
+- **3D without big files.** Most animals are short recipes in `js/world/lowpoly.js`, not downloaded models. The pixel art is also drawn by code.
+- **A map you can tap.** `js/data/countries.js` paints a hidden picture in which each country has its own number, so the page knows at once which country you point at.
 - **Built to grow.** Places, search, filters, the Dex and the chat all read the same list of animals, so a new one appears everywhere by itself.
 - **Mistakes are found early.** TypeScript compares every animal with a list of what an animal must have, so a missing weight or a misspelled name stops the build.
 - **Honest comparisons.** When a number is not known, the page says so and picks no winner. Close numbers count as the same. The tests check every pair of animals.
@@ -64,6 +65,8 @@ Today the panda answers with simple rules and a search through the site's own fa
 
 - The AI gets only facts from this site. Its answer is checked for unknown numbers, unknown places and links, and a second AI checks that it is safe.
 - The answers come from DeepSeek, chosen after testing several models with the same questions. If the AI fails, the simple rules answer.
+- A grown-up has to read what is sent, and agree, before the AI answers. The server checks this too.
+- A daily token limit and a question limit for each visitor stop misuse and surprise costs.
 - Five models were compared on accuracy, speed, cost and rules about children, with up to 75 questions each.
 
 [How it works, and the test results](docs/ai-panda.md)
@@ -98,7 +101,7 @@ Then open http://localhost:5173.
 |---|---|
 | `npm run dev` | Runs the website and shows your changes at once |
 | `npm run check` | Looks for mistakes in the TypeScript code and in the animal lists |
-| `npm test` | Tests the rules behind Compare with every pair of animals, and the AI server with a pretend DeepSeek |
+| `npm test` | Tests the rules behind Compare with every pair of animals, and the AI server with a pretend DeepSeek, its limits included |
 | `npm run build` | Checks, then makes the finished website in `dist/` |
 | `npm run preview` | Shows the finished website on http://localhost:4173 |
 
@@ -109,7 +112,7 @@ Open these in the browser while the server runs:
 | Page | What it does |
 |---|---|
 | `tools/check.html` | Tests that every animal is complete: text, home, quiz, drawing, 3D model, photos and licences |
-| `tools/ai-panda.html` | 37 checks of the panda chat and its server, with a pretend AI |
+| `tools/ai-panda.html` | 38 checks of the panda chat and its server, with a pretend AI |
 | `tools/models3d.html`, `tools/sprites.html`, `tools/media.html`, `tools/panda-homes.html` | Show every 3D model, pixel drawing, photo and chat background, to check by eye |
 
 ## Folders
@@ -118,7 +121,12 @@ Open these in the browser while the server runs:
 |---|---|
 | `*.html` | The pages: Earth, animal, My Dex, Compare, Hide and seek, About, Privacy |
 | `src/` | My Dex and Compare, in React and TypeScript, the tests, and the check of the animal lists |
-| `js/`, `css/` | The code of the other pages, the animals and the styles |
+| `js/pages/` | The code of the Earth, animal and Hide and seek pages |
+| `js/data/` | The animals, their homes, photos and quizzes, and the countries and seas |
+| `js/world/` | Everything in 3D: the Earth, the places and the animals |
+| `js/panda/` | The red panda: chat, guide and cheering |
+| `js/parts/` | Pieces that pages share: reveal, quiz, gallery, clock, saved progress |
+| `css/` | The styles |
 | `assets/` | Logo, fonts, the world map and three ready-made 3D models |
 | `worker/` | The server for the AI panda (not switched on) |
 | `tools/` | Check pages and AI tests |

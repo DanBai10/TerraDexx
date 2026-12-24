@@ -1,6 +1,9 @@
 // The server for the AI panda: a Cloudflare Worker that serves the site and answers POST /api/panda. See docs/ai-panda.md.
-// env.DEEPSEEK_API_KEY = the key for the AI (a secret), env.AI = Cloudflare's AI, for the safety check, env.ASSETS = the site's files, env.LIMIT = how often one visitor may ask (optional).
+// env.DEEPSEEK_API_KEY = the key for the AI (a secret), env.AI = Cloudflare's AI, for the safety check,
+// env.DB = the counters of limits.js (without them DeepSeek is never asked), env.ASSETS = the site's files, env.LIMIT = how often one visitor may ask (optional).
 import { answer } from './panda.js';
+import { mayAsk } from './limits.js';
+import { AGREEMENT } from '../js/panda/ai-switch.js';
 
 const MAX_BODY = 4000;
 const reply = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
@@ -16,6 +19,10 @@ async function panda(request, env, url) {
   }
   let ask;
   try { const body = await request.text(); if (body.length > MAX_BODY) return reply({ why: 'big' }, 413); ask = JSON.parse(body); } catch { return reply({ why: 'json' }, 400); }
+  if (ask?.agreed !== AGREEMENT) return reply({ why: 'agree' }, 403); // no grown-up said yes to these words
+  if (env.DB && env.DEEPSEEK_API_KEY) {
+    try { if (!await mayAsk(env, request.headers.get('CF-Connecting-IP') || 'unknown')) return reply({ why: 'used' }, 429); } catch { return reply({ why: 'ai' }); }
+  }
   return reply(await answer(ask, env));
 }
 

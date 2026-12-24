@@ -19,11 +19,11 @@
   <!-- Dev page: every photo with its caption, uncropped; the first one (orange) is the reveal photo. ?ids=lion,zebra limits it, ?videos=1 shows five moments of each video instead. -->
   <div id="out">Loading…</div>
   <script type="module">
-    import { MEDIA } from '../js/media.js';
-    import { commonsFiles, mainPhoto } from '../js/wiki.js';
-    import { LAND } from '../js/animals.js';
-    import { WATER } from '../js/water.js';
-    import { SKY } from '../js/sky.js';
+    import { MEDIA } from '../js/data/media.js';
+    import { commonsFiles, mainPhoto } from '../js/parts/wiki.js';
+    import { LAND } from '../js/data/animals.js';
+    import { WATER } from '../js/data/water.js';
+    import { SKY } from '../js/data/sky.js';
     const all = [...LAND, ...WATER, ...SKY];
     const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
     const q = new URLSearchParams(location.search), ids = q.get('ids')?.split(',') || Object.keys(MEDIA), out = document.getElementById('out');

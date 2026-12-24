@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { search } from '../../js/species.js';
+import { search } from '../../js/data/species.js';
 import type { Animal } from '../types';
 import { Drawing } from './Drawing';
 
