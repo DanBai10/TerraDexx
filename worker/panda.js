@@ -62,7 +62,8 @@ export function parse(r) {
 }
 const numbers = text => (text.replace(/(\d)[,\u00a0 ](?=\d{3}\b)/g, '$1').match(/\d+(?:\.\d+)?/g) || []).map(Number);
 const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const named = (text, name) => new RegExp(`(^|[^\\p{L}])${escape(name)}($|[^\\p{L}])`, 'u').test(text);
+// Looking for the letters first is quick. Making a pattern for each of 238 countries took 50 ms, and Cloudflare's free plan allows 10 ms for one question.
+const named = (text, name) => text.includes(name) && new RegExp(`(^|[^\\p{L}])${escape(name)}($|[^\\p{L}])`, 'u').test(text);
 // Returns why the answer is not good enough, or '' when it is fine.
 export function problem(say, facts, question) {
   if (typeof say !== 'string' || say.trim().length < 2) return 'no answer';

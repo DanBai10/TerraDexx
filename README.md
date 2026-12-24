@@ -48,7 +48,7 @@ flowchart LR
   W[Photos and videos<br>from Wikimedia] --> P
   A --> R[Red panda chat]
   P --> S[(Progress saved<br>on the device)]
-  R -.-> X[AI server, built<br>but not switched on]
+  R -.-> X[AI server, after<br>a grown-up agrees]
 ```
 
 - **3D without big files.** Most animals are short recipes in `js/world/lowpoly.js`, not downloaded models. The pixel art is also drawn by code.
@@ -61,7 +61,7 @@ flowchart LR
 
 ### The AI panda
 
-Today the panda answers with simple rules and a search through the site's own facts. An AI version is built and tested, but **not switched on**, because children may use the site.
+The panda starts with simple rules and a search through the site's own facts. A grown-up can turn on **AI answers** with the line under the chat, so that it understands more questions.
 
 - The AI gets only facts from this site. Its answer is checked for unknown numbers, unknown places and links, and a second AI checks that it is safe.
 - The answers come from DeepSeek, chosen after testing several models with the same questions. If the AI fails, the simple rules answer.
@@ -128,7 +128,7 @@ Open these in the browser while the server runs:
 | `js/parts/` | Pieces that pages share: reveal, quiz, gallery, clock, saved progress |
 | `css/` | The styles |
 | `assets/` | Logo, fonts, the world map and three ready-made 3D models |
-| `worker/` | The server for the AI panda (not switched on) |
+| `worker/` | The server for the AI panda, a Cloudflare Pages function |
 | `tools/` | Check pages and AI tests |
 | `docs/` | How the AI panda works, sources of the facts, and the pictures on this page |
 | `vendor/three/` | The three.js library |

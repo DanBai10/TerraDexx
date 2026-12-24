@@ -2,9 +2,9 @@
 
 Visitors can type a question to the red panda. With the AI on, it can understand questions that the simple rules cannot, such as "Why do lions sleep so much?".
 
-**Status: built, and tested with real AI models on 2026-12-24. It is off** (`AI_ON` in `js/panda/ai-switch.js`).
+**Status: on since 2026-12-25** (`AI_ON` in `js/panda/ai-switch.js`). For each visitor it stays off until a grown-up agrees.
 The model is **DeepSeek Flash** (chosen on 2026-12-24; it was Gemma 4 before). The safety AI is Llama Guard at Cloudflare.
-`worker/deepseek.js` sends the same request as the test tool did. It has been tested with a pretend DeepSeek (`npm test`), not yet online.
+`worker/deepseek.js` sends the same request as the test tool did. It has been tested with a pretend DeepSeek (`npm test`), and online with two real questions on 2026-12-25 (1.0 and 1.6 seconds, 4,657 tokens together).
 
 ## How it works
 1. Buttons, games, greetings and "take me to …" use the simple rules in `js/panda/panda-brain.js`. They are free and instant.
@@ -52,7 +52,7 @@ In the middle of a chat DeepSeek often sent back an empty answer: "What do they 
 | Cost of 1,000 questions | free, up to about 330 a day | about 0.70 US dollars at the most expensive hours |
 
 - Not a perfectly fair race: finding facts was improved a little between the two tests.
-- **DeepSeek was chosen for its speed and accuracy.** There is one open problem: DeepSeek's privacy policy (read on 2026-12-24) says its services are not aimed at children, data is stored in China and may be used for training. Its terms ask the website to tell visitors and to have their consent or another legal basis. This site is likely to be used by children, so solve this before turning the AI on (see "Open questions").
+- **DeepSeek was chosen for its speed and accuracy.** There is one open problem: DeepSeek's privacy policy (read on 2026-12-24) says its services are not aimed at children, data is stored in China and may be used for training. Its terms ask the website to tell visitors and to have their consent or another legal basis. This site is likely to be used by children (see "Open questions").
 - To go back to Gemma: set `MODEL` in `worker/panda.js`, or the server setting `PANDA_MODEL`, to `@cf/google/gemma-4-26b-a4b-it`.
 - To test it: keep the Cloudflare window open and run `python tools/real_ai.py deepseek` in a second one (port 5177). It stops at 0.25 dollars.
 
@@ -88,7 +88,12 @@ To test again: `python tools/real_ai.py`, then open `/tools/real-ai.html` (quest
 ## The key
 `DEEPSEEK_API_KEY` is a secret on the server. Type it at Cloudflare; never put it in a file, in the chat or in the page. To change it, type the new one there and delete the old one at DeepSeek.
 
-## Turning it on (not done yet)
+## Switching it off and on
+- **Hide it:** at Cloudflare, Workers & Pages > terradexx > Deployments, choose an upload with the AI off, ⋯ > Rollback to this deployment. The same button brings the newer one back.
+- **Stop all costs at once:** delete the key at DeepSeek. The simple rules answer. Deleting it at Cloudflare only works after the next upload.
+- **For good:** set `AI_ON` to `false`, build and upload.
+
+## Cloudflare
 It needs a free Cloudflare account. Facts below were read in Cloudflare's documentation on 2026-12-24; check them again first.
 
 - Free plan: 10,000 neurons a day, starting again at 00:00 UTC. After that, requests fail and nothing is charged.
@@ -109,29 +114,30 @@ Read on 2026-12-24. These are notes, not legal advice.
 - **United States (COPPA):** it is for [commercial services](https://www.law.cornell.edu/cfr/text/16/312.2). A hobby site without ads or sales is probably outside it, but that is not certain for one person's site.
 - **Malaysia:** the [data protection act](https://lom.agc.gov.my/ilims/upload/portal/akta/outputaktap/3301061_BI/Act%20709%20(Reprint%202026).pdf) is about commercial transactions, so probably outside it too. The rules for under-16s are about very large social media.
 - **Europe and the UK:** their rules look at who a site is made for. [Being open to visitors there is not enough](https://gdpr-info.eu/recitals/no-23/) by itself.
-- **Not settled:** how strict other countries are, and whether the AI chat for under-13s needs a parent's permission. Ask someone who knows the law before the chat opens to everyone, or before adding ads, sales or sponsors.
+- **Not settled:** how strict other countries are, and whether the AI chat for under-13s needs a parent's permission. Ask someone who knows the law, and again before adding ads, sales or sponsors.
 
 So the AI is off by default, a grown-up has to turn it on, and the privacy page explains it in plain words.
 
 ### Open questions
-Solve these before `AI_ON` becomes `true`.
+Known when the AI was switched on.
 
-1. **Does DeepSeek allow this site?** Its [terms of use](https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html) (March 27, 2026) say the services are "primarily intended for adults", and that under-18s need the consent of their guardian. They also forbid chatbots made to appeal specifically to under-18s (section 3.4, point 8). A cute panda that children like comes close to that, and a grown-up step may not be enough. DeepSeek was kept on 2026-12-24 with this known. The way around it is Gemma at Cloudflare, tested above, where none of the rules we read forbid a children's site. Then the texts in `panda-agree.js` and `privacy.html` must change, and `AGREEMENT` goes up.
-2. **How can a visitor reach us?** DeepSeek's [platform terms](https://cdn.deepseek.com/policies/en-US/deepseek-open-platform-terms-of-service.html) make this website responsible for visitors' data and questions about it. The privacy page only links to a GitHub profile, which has no way to send a message.
+1. **Does DeepSeek allow this site?** Its [terms of use](https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html) (March 27, 2026) say the services are "primarily intended for adults", and that under-18s need the consent of their guardian. They also forbid chatbots made to appeal specifically to under-18s (section 3.4, point 8). A cute panda that children like comes close to that, and a grown-up step may not be enough. If DeepSeek blocks the key, the simple rules answer. The way around it is Gemma at Cloudflare, tested above, where none of the rules we read forbid a children's site. Then the texts in `panda-agree.js` and `privacy.html` must change, and `AGREEMENT` goes up.
+2. **How can a visitor reach us?** Solved on 2026-12-25: the privacy page links to the Issues page of the public GitHub repo. DeepSeek's [platform terms](https://cdn.deepseek.com/policies/en-US/deepseek-open-platform-terms-of-service.html) make this website responsible for visitors' data and questions about it. Messages there are public and need a GitHub account, so an email address would still be better.
 3. Its rules do not say how long questions from websites are kept, or how a website can opt out of training.
 
-The website itself is online as a Cloudflare Pages project, without this server. A starting point for running both together as a Worker, not tried yet:
+### On the website
+The website is a Cloudflare **Pages** project. `npm run build` also packs the server into one file, `dist/_worker.js` (settings: `worker/vite.config.ts`), and Pages runs it when `dist` is uploaded. `dist/_routes.json` sends only `/api/*` to it. Everything else stays a plain file.
 
-```jsonc
-{
-  "name": "terradexx",
-  "main": "worker/index.js",
-  "compatibility_date": "2026-12-24",
-  "assets": { "directory": "./dist/", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
-  "ai": { "binding": "AI" },
-  "d1_databases": [{ "binding": "DB", "database_name": "terradexx-panda", "database_id": "made by Cloudflare" }],
-  "ratelimits": [{ "name": "LIMIT", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }]
-}
-```
+It needs these in the project's settings at Cloudflare (Settings, Production). After a change there, upload again: a setting only works for uploads made after it.
 
-The last steps, in this order: solve the open questions, read the texts of the privacy page and the grown-up step again, make the database and type the key at Cloudflare, set `AI_ON` to `true`, build, put it online and ask one real question.
+| Kind | Name | What |
+|---|---|---|
+| D1 database binding | `DB` | The database for the counters, `terradexx-panda`. The server makes its table by itself |
+| Workers AI binding | `AI` | The safety AI |
+| Secret | `DEEPSEEK_API_KEY` | The key, typed by its owner |
+
+- `LIMIT` (questions a minute) is not used here. The limits of a day are enough to keep the cost small.
+- The free plan gives one question 10 ms of computing; waiting for DeepSeek does not count. One check needed about 50 ms the first time and was made faster (about 1 ms, 2026-12-25). Look at this again when there are many more animals.
+- `worker/packed.test.js` tests the packed file in a room with only the tools that Cloudflare has.
+
+To set it up again somewhere else: put the settings in, upload with `AI_ON` still `false`, ask the server one real question, then set it to `true`, build and upload again.
