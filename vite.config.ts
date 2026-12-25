@@ -37,8 +37,25 @@ const privacy: Plugin = {
   },
 };
 
+// Vite puts the shared styles (css/earth.css) after a page's own styles, so they would win. Put them first again, as in the pages.
+const sharedStylesFirst: Plugin = {
+  name: 'shared-styles-first',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler(html, { path }) {
+      const links = html.match(/<link rel="stylesheet"[^>]*>/g) ?? [];
+      const shared = links.filter(link => /\/earth-[^"/]+\.css"/.test(link));
+      if (shared.length !== 1) throw new Error(`${path} must load the shared styles once`);
+      const sorted = [...shared, ...links.filter(link => link !== shared[0])];
+      let i = 0;
+      return html.replace(/<link rel="stylesheet"[^>]*>/g, () => sorted[i++]);
+    },
+  },
+};
+
 export default defineConfig({
-  plugins: [react(), licences, privacy],
+  plugins: [react(), licences, privacy, sharedStylesFirst],
   base: './', // works in any folder of a web server
   appType: 'mpa', // every page is its own HTML file
   resolve: {

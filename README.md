@@ -84,7 +84,11 @@ flowchart LR
 
 The steps are in [`.claude/skills/add-species`](.claude/skills/add-species/SKILL.md), and the sources of the animals added this way are in [`docs/species`](docs/species).
 
-## Run it on your computer
+## Built with
+
+JavaScript, React, TypeScript, three.js, Vite, HTML and CSS. Cloudflare Pages runs the website, and DeepSeek answers for the AI panda.
+
+## Run it
 
 You need [Node.js](https://nodejs.org/) 24 or newer.
 
